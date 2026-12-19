@@ -230,5 +230,6 @@ config/gl_accounts.json
 *.xlsm
 !sample_data/**/*.pdf
 !sample_data/**/*.xlsx
+!app/rec_template.xlsx
 !docs/*.pdf
 .DS_Store

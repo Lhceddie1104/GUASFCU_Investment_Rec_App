@@ -1,4 +1,6 @@
-"""Write the finished reconciliation to Excel.
+"""Write the detail workbook: every check and entry, with where each number came from.
+
+The rec in the credit union's own format is in old_format.py.
 
 Three tabs:
     Cover Page          report balances compared to the GL, and anything that needs attention
