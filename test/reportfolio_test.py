@@ -39,6 +39,7 @@ def test_column_of_refuses_to_guess():
 def test_read_report_activity(report):
     assert report.date == date(2026, 3, 31)
     assert report.groups == ["US Treasury Notes & Bonds", "MBS - Fixed Rate", CD_GROUP, "CMOs - Fixed Rate"]
+    assert report.counts["MBS - Fixed Rate"] == 8
     mbs = report.activity["MBS - Fixed Rate"]
     assert mbs["Prin Paydown"] == 14210.48
     assert mbs["Amort MTD"] == -310.15
@@ -52,8 +53,13 @@ def test_read_report_cds_and_interest_bought(report):
         {"cusip": "00000BBB2", "issuer": "HARBOR POINT CRED UN", "amount": 484.93},
     ]
     assert report.cd_coupon_total == 1416.44
+    assert report.cds[1] == {"cusip": "00000BBB2", "issuer": "HARBOR POINT CRED UN", "par": 250000.00,
+                             "accrued": 945.20, "coupon": 484.93, "matures": "9/16/2028"}
+    assert report.cds[0]["par"] == 0  # it matured
     # the sample also buys a Treasury, which is not a CD and must be left out
-    assert report.cd_purchases == [{"cusip": "00000CCC3", "issuer": "CEDAR VALLEY BANK", "amount": 150000}]
+    assert [(p["issuer"], p["amount"], p["interest"]) for p in report.purchases] == [
+        ("U.S. Treasury Note", 98500, 612.50), ("CEDAR VALLEY BANK", 150000, 0)]
+    assert [p["issuer"] for p in report.cd_purchases] == ["CEDAR VALLEY BANK"]
     assert report.cd_maturities == [{"cusip": "00000AAA1", "issuer": "MAPLE STREET BANK", "amount": 100000}]
     assert report.interest_bought["US Treasury Notes & Bonds"] == 612.50
 

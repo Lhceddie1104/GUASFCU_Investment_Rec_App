@@ -4,8 +4,8 @@ Five sections of the report are used. Each one is found by its PDF bookmark:
 
     Section I-E   Portfolio Activity Summary   the main table, one block per security group
     Section IV-E  Accrued Interest Totals      interest bought with new purchases
-    Section IV-H  Accrued Interest Detail      coupon paid by each CD
-    Section V-O   Transactions - Purchased     CDs bought this month
+    Section IV-H  Accrued Interest Detail      each CD: par, accrued interest, coupon paid, maturity date
+    Section V-O   Transactions - Purchased     everything bought this month
     Section V-P   Transactions - Sold/...      CDs that matured this month
 """
 
@@ -21,6 +21,7 @@ CD_GROUP = "Certificates of Deposit - FR"
 
 MONEY = re.compile(r"\(?\$[\d,]+\.\d{2}\)?")       # $1,234.56 or ($1,234.56)
 CUSIP = re.compile(r"[0-9A-Z]{8}\d")               # 9 characters, ending in a digit
+DATE = re.compile(r"\d{1,2}/\d{1,2}/\d{4}")
 
 # Section I-E prints each security group as a block of 6 lines by 8 columns.
 # Blank cells disappear from the PDF text, so a number's column is found from
@@ -43,6 +44,7 @@ FIELD_GRID = [
      "c4": "Chg Unrealized G/L", "c5": "Market Gain/Loss"},
 ]
 FIELDS = [field for line in FIELD_GRID for field in line.values()]
+COUNT_FIELDS = ["Purchases Count", "Accret Count", "Amort Count"]
 
 
 class ReportError(ValueError):
@@ -54,16 +56,28 @@ class Report:
     """The parts of one month's Reportfolio report that the reconciliation uses."""
     date: date
     activity: dict          # {security group: {field: amount}}, including the Total Portfolio row
+    counts: dict            # {security group: number of securities}
     interest_bought: dict   # {security group: amount}, including the Total Portfolio row
-    cd_coupons: list        # [{"cusip", "issuer", "amount"}], one per CD that paid this month
-    cd_coupon_total: float  # the report's own total, used to check cd_coupons
-    cd_purchases: list
-    cd_maturities: list
+    cds: list               # [{"cusip", "issuer", "par", "accrued", "coupon", "matures"}], one per CD
+    cd_coupon_total: float  # the report's own total, used to check the coupons
+    purchases: list         # [{"cusip", "issuer", "group", "amount", "interest"}], all security types
+    cd_maturities: list     # [{"cusip", "issuer", "amount"}]
 
     @property
     def groups(self):
         """Security group names, without the Total Portfolio row."""
         return [group for group in self.activity if group != TOTAL]
+
+    @property
+    def cd_coupons(self):
+        """The CDs that paid interest this month, as [{"cusip", "issuer", "amount"}]."""
+        return [{"cusip": cd["cusip"], "issuer": cd["issuer"], "amount": cd["coupon"]}
+                for cd in self.cds if cd["coupon"]]
+
+    @property
+    def cd_purchases(self):
+        """The purchases that are CDs."""
+        return [purchase for purchase in self.purchases if purchase["group"].startswith("Certificates of Dep")]
 
 
 def to_number(text):
@@ -88,15 +102,17 @@ def read_report(pdf_file):
                 return [pdf.pages[number] for number in bookmarks[bookmark]]
 
             summary_pages = pages("FAS Port Acct Summary")
-            coupons, coupon_total = parse_cd_coupons(pages("Accrued Interest Detail - BUL"))
+            activity, counts = parse_activity(summary_pages)
+            cds, coupon_total = parse_cds(pages("Accrued Interest Detail - BUL"))
             return Report(
                 date=parse_report_date(summary_pages[0]),
-                activity=parse_activity(summary_pages),
+                activity=activity,
+                counts=counts,
                 interest_bought=parse_interest_bought(pages("Accrued Interest Totals")),
-                cd_coupons=coupons,
+                cds=cds,
                 cd_coupon_total=coupon_total,
-                cd_purchases=parse_cd_trades(pages("Transactions - Purchased")),
-                cd_maturities=parse_cd_trades(pages("Transactions - Sold/Called/Matured")),
+                purchases=parse_purchases(pages("Transactions - Purchased")),
+                cd_maturities=parse_cd_maturities(pages("Transactions - Sold/Called/Matured")),
             )
     except ReportError:
         raise
@@ -139,8 +155,8 @@ def column_of(word):
 
 
 def parse_activity(pages):
-    """Section I-E -> {security group: {field: amount}}."""
-    activity = {}
+    """Section I-E -> {security group: {field: amount}} and {security group: number of securities}."""
+    activity, counts = {}, {}
     for page in pages:
         lines = words_by_line(page)
         for i, line in enumerate(lines):
@@ -153,10 +169,10 @@ def parse_activity(pages):
                 for word in block_line:
                     if word["x1"] > 240:  # skip the name column
                         values[fields[column_of(word)]] = to_number(word["text"])
-            activity[group] = values
+            activity[group], counts[group] = values, int(line[0]["text"])
     if TOTAL not in activity:
         raise ReportError("The Total Portfolio row is missing from the Portfolio Activity Summary.")
-    return activity
+    return activity, counts
 
 
 def parse_interest_bought(pages):
@@ -170,39 +186,51 @@ def parse_interest_bought(pages):
     return bought
 
 
-def parse_cd_coupons(pages):
-    """Section IV-H -> the CDs that paid a coupon this month, and the report's own total."""
-    coupons, report_total = [], 0.0
+def parse_cds(pages):
+    """Section IV-H -> every CD in the report, and the report's own total of the coupons paid.
+
+    A CD takes 3 lines. The first has the CUSIP and 5 interest amounts. The second has the
+    purchase date, maturity date, rate and par value, which is zero once the CD has matured.
+    """
+    cds, coupon_total = [], 0.0
     for page in pages:
         text = page.extract_text()
         if CD_GROUP not in text:  # Treasuries, munis and corporates have their own pages
             continue
-        for line in text.splitlines():
+        lines = text.splitlines()
+        for i, line in enumerate(lines):
             words, amounts = line.split(), amounts_in(line)
             if len(amounts) != 5:  # beginning accrued, accrued, coupon paid, ending accrued, daily average
                 continue
-            if CUSIP.fullmatch(words[0]) and amounts[2]:
-                coupons.append({"cusip": words[0], "issuer": issuer_in(line), "amount": amounts[2]})
+            if CUSIP.fullmatch(words[0]):
+                cds.append({"cusip": words[0], "issuer": issuer_in(line), "par": amounts_in(lines[i + 1])[0],
+                            "accrued": amounts[3], "coupon": amounts[2], "matures": DATE.findall(lines[i + 1])[1]})
             elif words[1] == "Total":
-                report_total = amounts[2]
-    return coupons, report_total
+                coupon_total = amounts[2]
+    return cds, coupon_total
 
 
-def parse_cd_trades(pages):
-    """Sections V-O and V-P -> principal of each CD bought or matured.
-
-    Each trade is 4 lines: the CUSIP is on the first and the security group on the last.
-    """
-    trades = []
+def trade_blocks(pages):
+    """Sections V-O and V-P -> each trade's 4 lines. The CUSIP is on the first."""
     for page in pages:
         lines = page.extract_text().splitlines()
         for i, line in enumerate(lines):
-            if not CUSIP.fullmatch(line.split()[0]) or "Certificates of Dep" not in lines[i + 3]:
-                continue
-            matured = amounts_in(lines[i + 3])  # face, remaining discount, book, principal, gain/loss
-            principal = matured[3] if matured else amounts_in(lines[i + 1])[-1]
-            trades.append({"cusip": line.split()[0], "issuer": issuer_in(line), "amount": principal})
-    return trades
+            if CUSIP.fullmatch(line.split()[0]):
+                yield lines[i:i + 4]
+
+
+def parse_purchases(pages):
+    """Section V-O -> principal and accrued interest paid for each security bought."""
+    return [{"cusip": first.split()[0], "issuer": issuer_in(first), "group": group,
+             "amount": amounts_in(second)[-1], "interest": amounts_in(third)[-1]}
+            for first, second, third, group in trade_blocks(pages)]
+
+
+def parse_cd_maturities(pages):
+    """Section V-P -> principal returned by each CD that matured."""
+    return [{"cusip": first.split()[0], "issuer": issuer_in(first),
+             "amount": amounts_in(last)[3]}  # face, remaining discount, book, principal, gain/loss
+            for first, _, _, last in trade_blocks(pages) if "Certificates of Dep" in last]
 
 
 def issuer_in(line):

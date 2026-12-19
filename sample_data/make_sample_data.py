@@ -14,7 +14,7 @@ from openpyxl import Workbook
 from reportlab.pdfgen import canvas
 
 from app.gl_config import EXAMPLE_CONFIG, load_gl_config
-from app.reconcile import compare_to_gl
+from app.reconcile import compare_cds_to_gl, compare_to_gl
 from app.journal_entries import build_entries
 from app.reportfolio import CD_GROUP, COLUMN_EDGES, FIELD_GRID, TOTAL, read_report
 
@@ -55,11 +55,11 @@ GROUPS = {
 }
 INTEREST_BOUGHT = {"US Treasury Notes & Bonds": 612.50}
 
-# CUSIP, issuer, accrued, coupon paid, par, and what happened this month
+# CUSIP, issuer, beginning accrued, accrued this month, coupon paid, par, and what happened this month
 CDS = [
-    ("00000AAA1", "MAPLE STREET BANK", 310.40, 931.51, 0.00, "Matured 3/16/2026"),
-    ("00000BBB2", "HARBOR POINT CRED UN", 820.05, 484.93, 250000.00, ""),
-    ("00000CCC3", "CEDAR VALLEY BANK", 160.00, 0.00, 150000.00, "Bought 3/23/2026"),
+    ("00000AAA1", "MAPLE STREET BANK", 621.11, 310.40, 931.51, 0.00, "Matured 3/16/2026"),
+    ("00000BBB2", "HARBOR POINT CRED UN", 610.08, 820.05, 484.93, 250000.00, ""),
+    ("00000CCC3", "CEDAR VALLEY BANK", 0.00, 160.00, 0.00, 150000.00, "Bought 3/23/2026"),
 ]
 
 
@@ -128,12 +128,15 @@ def make_report(path):
     pages.end()
 
     pages.start(f"ACCRUED INTEREST RECONCILIATION  Section IV-H  {CD_GROUP}", "Accrued Interest Detail - BUL")
-    for cusip, issuer, accrued, paid, par, event in CDS:
-        pages.line(f"{cusip} {issuer} {money(400)} {money(accrued)} {money(paid)} {money(350)} {money(accrued / 31)}")
-        pages.line(f"Monthly 3/16/2025 3/16/2026 4.2500 {money(par)} $0.00 $0.00 $0.00")
+    for cusip, issuer, beginning, accrued, paid, par, event in CDS:
+        amounts = (beginning, accrued, paid, beginning + accrued - paid, accrued / 31)
+        pages.line(" ".join([cusip, issuer, *map(money, amounts)]))
+        matures = "9/16/2028" if par else "3/16/2026"
+        pages.line(f"Monthly 3/16/2025 {matures} 4.2500 {money(par)} $0.00 $0.00 $0.00")
         pages.line(f"{event} AFS")
-    paid, accrued = sum(cd[3] for cd in CDS), sum(cd[2] for cd in CDS)
-    pages.line(f"{len(CDS)} Total {money(1200)} {money(accrued)} {money(paid)} {money(1050)} {money(accrued / 31)}")
+    beginning, accrued, paid = (sum(cd[column] for cd in CDS) for column in (2, 3, 4))
+    amounts = (beginning, accrued, paid, beginning + accrued - paid, accrued / 31)
+    pages.line(" ".join([f"{len(CDS)} Total", *map(money, amounts)]))
     pages.end()
 
     pages.start("TRANSACTIONS: Purchased  Section V-O", "Transactions - Purchased")
@@ -161,11 +164,13 @@ def make_gl_exports(report_path, folder):
     report, config = read_report(report_path), load_gl_config(EXAMPLE_CONFIG)
     entries = build_entries(report, config)
     accounts = [(line.account, f"{line.asset_class} {line.name}", line.report_balance)
-                for line in compare_to_gl(report, config, {})]
+                for line in compare_to_gl(report, config, {}) + compare_cds_to_gl(report, config, {})]
     accounts.append((config["settlement"], "Settlement account", 52310.44))
     for number, name, ending in accounts:
         postings = [(entry, entry.amount if entry.debit == number else -entry.amount)
                     for entry in entries if number in (entry.debit, entry.credit)]
+        postings = [(f"{entry.kind} {entry.asset_class} 3/26", amount) for entry, amount in postings]
+        postings += [("CD interest accrual 3/26", cd[3]) for cd in CDS if config["cds"][cd[0]]["interest"] == number]
         starting = ending - sum(amount for _, amount in postings)
 
         workbook = Workbook()
@@ -175,12 +180,12 @@ def make_gl_exports(report_path, folder):
                       "From: 1/1/2026 To: 4/9/2026", "Produced: 4/9/2026"])
         sheet.append(["", "", "", number, "", "", "", name.upper(), f"Starting Balance:   {starting:,.2f}"])
         balance = starting
-        for entry, amount in postings:
+        for description, amount in postings:
             if abs(amount) == PLANTED_AMOUNT:
                 amount = PLANTED_TYPO if amount > 0 else -PLANTED_TYPO
             balance += amount
             sheet.append([MONTH_END, datetime(2026, 4, 8), "Invest Rec 3/26", "", "", "",
-                          f"{entry.kind} {entry.asset_class} 3/26", "01",
+                          description, "01",
                           max(amount, 0), min(amount, 0), round(balance, 2)])
         sheet.append(["", "Net Activity:", "", "", "", "", "", "", round(balance - starting, 2)])
         workbook.save(folder / f"TrialBalance_{number}.xlsx")

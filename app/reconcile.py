@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass, field
 
-from app.journal_entries import build_entries, find_problems, settlement_net
+from app.journal_entries import build_entries, find_problems, new_cds, settlement_net
 from app.reportfolio import CD_GROUP, FIELDS, TOTAL
 
 PENNY = 0.02       # the report's own totals can be off by a cent from rounding
@@ -34,6 +34,7 @@ class GLLine:
     report_balance: float
     cells: list                       # [(sign, group, field)] behind report_balance, for Excel formulas
     gl_balance: float = None          # None until that account's export is uploaded
+    note: str = ""                    # for CDs: when it matures, or that it has
 
     @property
     def difference(self):
@@ -56,6 +57,7 @@ class Reconciliation:
     entries: list
     checks: list
     gl_lines: list
+    cd_lines: list                    # the same comparison for each CD's two accounts
     problems: list
     unexplained: list = field(default_factory=list)   # [(GLAccount, Posting)] with no matching entry
     has_exports: bool = False
@@ -69,6 +71,10 @@ class Reconciliation:
     def settlement_difference(self):
         """Finance's settlement figure less our entries. A few cents is normal and gets written off."""
         return None if self.settlement_figure is None else round(self.settlement_figure - self.settlement_net, 2)
+
+    @property
+    def new_cds(self):
+        return new_cds(self.report, self.config)
 
     @property
     def checks_passed(self):
@@ -87,7 +93,7 @@ class Reconciliation:
                   f"{abs(posting.amount):,.2f} on {posting.date:%m/%d/%Y} that matches no entry: "
                   f"{posting.description}." for account, posting in self.unexplained]
         items += [f"{line.asset_class}, {line.name.lower()} (GL {line.account}): the report and the GL differ by "
-                  f"{line.difference:,.2f}." for line in self.gl_lines if line.status == "Review"]
+                  f"{line.difference:,.2f}." for line in self.gl_lines + self.cd_lines if line.status == "Review"]
         if abs(self.settlement_difference or 0) > ROUNDING:
             items.append(f"The settlement figure differs from the entries by {self.settlement_difference:,.2f}. "
                          "That is too much to write off as rounding.")
@@ -120,6 +126,7 @@ def reconcile(report, config, gl_accounts=(), settlement_figure=None, interest_i
         entries=entries,
         checks=check_report(report),
         gl_lines=compare_to_gl(report, config, accounts),
+        cd_lines=compare_cds_to_gl(report, config, accounts),
         problems=problems,
         unexplained=match_postings(entries, accounts, config, report.date),
         has_exports=bool(accounts),
@@ -137,6 +144,9 @@ def check_report(report):
     cds = report.activity.get(CD_GROUP, dict.fromkeys(FIELDS, 0.0))
     coupons = add_up(report.cd_coupons)
     checks += [
+        Check("CD par values agree with Section I-E", cds["Par Value"], sum(cd["par"] for cd in report.cds)),
+        Check("CD accrued interest agrees with Section I-E", cds["Accrued Int EOM"],
+              sum(cd["accrued"] for cd in report.cds)),
         Check("CD interest adds up to the Section IV-H total", report.cd_coupon_total, coupons),
         Check("CD interest agrees with Section I-E", cds["Int Payment MTD"], coupons),
         Check("CD maturities agree with Section I-E", cds["Matured"], add_up(report.cd_maturities)),
@@ -167,6 +177,25 @@ def compare_to_gl(report, config, accounts):
     return lines
 
 
+def compare_cds_to_gl(report, config, accounts):
+    """Compare each CD's principal and interest accounts to the report.
+
+    A CD that has matured should have nothing left in either account, so it is expected to be
+    zero for as long as it stays in the account map.
+    """
+    held = {cd["cusip"]: cd for cd in report.cds}
+    lines = []
+    for cusip, gl in config["cds"].items():
+        cd = held.get(cusip, {"par": 0.0, "accrued": 0.0})
+        note = f"Matures {cd['matures']}" if cd["par"] else "Matured or sold, should be zero"
+        for name, account, balance in [("Principal", gl["principal"], cd["par"]),
+                                       ("Interest receivable", gl["interest"], cd["accrued"])]:
+            exported = accounts.get(account)
+            lines.append(GLLine(gl["name"], name, account, balance, [],
+                                exported.balance_on(report.date) if exported else None, note))
+    return lines
+
+
 def match_postings(entries, accounts, config, day):
     """Look for each entry in the exported accounts, and return the postings no entry explains.
 
@@ -185,8 +214,10 @@ def match_postings(entries, accounts, config, day):
         elif True in sides:
             entry.posted = "One side found"  # the other account's export wasn't uploaded
 
-    # The settlement account also carries deposits, wires and fees, so it is left out here
+    # Left out: the settlement account, which also carries deposits, wires and fees, and the CD
+    # interest accounts, where finance posts its own monthly accrual
     investment_accounts = {gl[account] for gl in config["classes"].values() for _, account, _ in COVER_ROWS}
+    investment_accounts |= {cd["principal"] for cd in config["cds"].values()}
     return [(accounts[number], posting) for number in open_postings if number in investment_accounts
             for posting in drop_reversals(open_postings[number])]
 

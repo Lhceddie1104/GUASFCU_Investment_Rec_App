@@ -13,6 +13,7 @@ from io import BytesIO
 
 import xlsxwriter
 
+from app.journal_entries import as_number
 from app.reconcile import PENNY, ROUNDING
 from app.reportfolio import FIELD_GRID, TOTAL
 
@@ -77,11 +78,6 @@ def cell_for(group, field, rows):
     return f"{column}{rows[group] + row}"
 
 
-def as_number(account):
-    """GL numbers are stored as numbers so they can be filtered and looked up."""
-    return int(account) if account.isdigit() else account
-
-
 def write_table_header(sheet, styles, row, labels):
     """Write a row of column headings, each lined up with the cells below it."""
     alignment = {"GL": "center", "Debit GL": "center", "Credit GL": "center",
@@ -93,7 +89,7 @@ def write_table_header(sheet, styles, row, labels):
 
 
 def write_cover_page(sheet, styles, rec, rows):
-    """Report balances against GL balances, then the list of things to look at."""
+    """Report balances against GL balances, CDs included, then the list of things to look at."""
     sheet.set_column("A:A", 18)
     sheet.set_column("B:B", 40)
     sheet.set_column("C:C", 11)
@@ -106,14 +102,17 @@ def write_cover_page(sheet, styles, rec, rows):
     write_table_header(sheet, styles, 3, ["Class", "Balance", "GL", "Report balance", "Wisdom balance",
                                           "Difference", "Status"])
     row = 4
-    for line in rec.gl_lines:
+    for line in rec.gl_lines + rec.cd_lines:
         n = row + 1  # Excel counts rows from 1
         cells = [f"{'+' if sign > 0 else '-'}'{REPORT_TAB}'!{cell_for(group, field, rows)}"
                  for sign, group, field in line.cells]
         sheet.write(row, 0, line.asset_class, styles["text"])
         sheet.write(row, 1, line.name, styles["text"])
         sheet.write(row, 2, as_number(line.account), styles["account"])
-        sheet.write_formula(row, 3, "=" + ("".join(cells).lstrip("+") or "0"), styles["money"], line.report_balance)
+        if cells:
+            sheet.write_formula(row, 3, "=" + "".join(cells).lstrip("+"), styles["money"], line.report_balance)
+        else:
+            sheet.write(row, 3, line.report_balance, styles["money"])
         if line.gl_balance is None:
             sheet.write_blank(row, 4, None, styles["input"])
         else:
