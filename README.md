@@ -1,2 +1,137 @@
-# GUASFCU_Investment_Rec_App
-This is the Repo for OPAN 3244's final project, where I will be creating an APP to do reconciliation for GUASFCU Investments
+# GUASFCU Investment Rec App
+
+A web app that does the monthly investment reconciliation for the Georgetown University Alumni & Student
+Federal Credit Union (GUASFCU). Final project for OPAN 3244.
+
+Every month, the credit union's CIO gets a 110+ page Reportfolio PDF, types about 150 numbers from it into Excel,
+works out the journal entries, and compares the results to the general ledger (GL) in Wisdom, the accounting
+system. This app does all of that from the PDF.
+
+![The results page, showing the fictional sample month](docs/images/results.png)
+
+## What it does
+
+1. **Reads the report.** Finds the five sections it needs using the PDF's bookmarks and pulls out the numbers.
+2. **Checks itself.** Runs 41 checks against the report's own totals, so a misread number can't slip through.
+3. **Writes the journal entries.** Debit, credit, amount, and where each amount is in the report. CDs get one entry
+   per CD, because each has its own GL accounts.
+4. **Compares to the GL.** Reads Wisdom's GL exports, compares every balance to the report, confirms each entry was
+   posted, and lists postings that match no entry.
+5. **Works out the settlement write-off** from finance's settlement figure.
+6. **Exports to Excel.** Three tabs, with live formulas that trace every amount back to the report.
+
+**To see it without any private files, start the app and click "Try it with sample data."** The sample is made up
+and has one posting mistake planted in it for the app to catch.
+
+## Setup
+
+You need Python 3.10 or newer. These steps use [Anaconda](https://www.anaconda.com/download).
+
+Get the code:
+
+```sh
+git clone https://github.com/Lhceddie1104/GUASFCU_Investment_Rec_App.git
+cd GUASFCU_Investment_Rec_App
+```
+
+Create and activate a virtual environment (create it the first time only):
+
+```sh
+conda create -n investment-rec-env python=3.12
+conda activate investment-rec-env
+```
+
+Install the packages:
+
+```sh
+pip install -r requirements.txt
+```
+
+### Environment variables (optional)
+
+The app runs on your own computer with no settings. To change them, copy `.env.example` to a file named `.env`:
+
+| Variable | What it does |
+| --- | --- |
+| `APP_PASSWORD` | Puts the whole app behind this password. Always set it on a server. |
+| `SECRET_KEY` | Signs the login cookie. Required when `APP_PASSWORD` is set. |
+| `GL_CONFIG_PATH` | Where the GL account map is, if not `config/gl_accounts.json`. |
+
+### GL account map
+
+The app needs to know which GL accounts each type of security posts to. That map describes the credit union's books,
+so the real one is private and is not in this repo. Without it, the app uses the made-up numbers in
+`config/gl_accounts.example.json`.
+
+To use real accounts, copy the example to `config/gl_accounts.json` (git ignores it) and edit the numbers:
+
+- `classes`: the accounts for each asset class, and the Reportfolio security groups that belong to it
+- `cds`: one line per CD, by CUSIP, with its principal and interest accounts. Add a line when you buy a CD. The app
+  tells you if one is missing.
+
+## Run the app
+
+```sh
+FLASK_APP=web_app flask run
+```
+
+On Windows: `set FLASK_APP=web_app` and then `flask run`.
+
+Then open http://127.0.0.1:5000.
+
+### Each month
+
+1. Upload the Reportfolio PDF and post the journal entries in Wisdom, dated the last day of the month.
+2. In Wisdom, export the Detailed Trial Balance to Excel for each investment GL and the settlement GL, dated from
+   January 1 through at least month-end.
+3. Upload the PDF again with the exports, and finance's settlement figure if you have it.
+4. Clear anything under "Needs attention," then download the workbook.
+
+## Run the tests
+
+```sh
+pytest
+```
+
+The tests use the sample data, so they need no private files and no internet. GitHub Actions runs them, plus the
+flake8 linter, on every push and pull request to `main`.
+
+## Deploy
+
+The app runs on [Render](https://render.com) or any host that runs Python. On Render, create a Web Service from this
+repo with:
+
+- Build command: `pip install -r requirements.txt`
+- Start command: `gunicorn "web_app:create_app()"`
+- Environment variables: `APP_PASSWORD`, `SECRET_KEY`, and `PYTHON_VERSION` set to `3.12.8`
+
+A deployed copy without the private map is fine for a demo. Before uploading real reports to any server, get the
+credit union's approval. Otherwise, run the app on your own computer, where no data leaves it.
+
+## Security
+
+- The real GL map, `.env`, and all PDFs and Excel files outside `sample_data/` are git-ignored.
+- Uploads are used for one run and are not kept. There is no database, and the finished workbook is sent inside the
+  results page instead of being saved on the server.
+- Pages are marked `no-store` so browsers don't cache them, and the app can require a password.
+- The sample data, tests and screenshots are all made up.
+
+## How the code is organized
+
+| Where | What |
+| --- | --- |
+| `app/reportfolio.py` | Reads the Reportfolio PDF |
+| `app/wisdom.py` | Reads Wisdom's GL exports |
+| `app/gl_config.py` | Loads the GL account map |
+| `app/journal_entries.py` | The rules that turn report numbers into entries |
+| `app/reconcile.py` | Report checks, GL comparison, and the "Needs attention" list |
+| `app/workbook.py` | Writes the Excel file |
+| `web_app/` | The Flask pages |
+| `sample_data/` | The fictional report and exports, and the script that makes them |
+| `test/` | Automated tests |
+| `docs/` | Requirements document and demo slides |
+
+## License
+
+[MIT](LICENSE). The Public Sans font in `web_app/static` has its own
+[open license](web_app/static/public-sans-LICENSE.txt).
