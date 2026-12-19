@@ -1,0 +1,107 @@
+{% extends "layout.html" %}
+{% from "macros.html" import money, status %}
+{% block title %}{{ rec.report.date.strftime("%B %Y") }}{% endblock %}
+{% block content %}
+<div class="result-head">
+  <div>
+    <h1>{{ rec.report.date.strftime("%B %Y") }}
+      {% if rec.attention %}has {{ rec.attention|length }} item{{ "s" if rec.attention|length != 1 }} to look at
+      {% elif rec.has_exports %}ties out
+      {% else %}is ready to post{% endif %}</h1>
+    <p>{{ rec.entries|length }} journal entries. {{ rec.checks_passed }} of {{ rec.checks|length }} report checks pass.
+      {% if is_sample %}This is made-up data with one posting mistake planted in it.{% endif %}
+      {% if rec.config.example and not is_sample %}These are example GL numbers. Add your own GL account map
+      to see the real ones.{% endif %}</p>
+  </div>
+  <a class="button" download="{{ filename }}"
+     href="data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,{{ workbook }}">
+    Download the Excel workbook</a>
+</div>
+
+{% if rec.attention %}
+<section class="attention" aria-labelledby="attention">
+  <h2 id="attention">Needs attention</h2>
+  <ul>{% for item in rec.attention %}<li>{{ item }}</li>{% endfor %}</ul>
+</section>
+{% endif %}
+
+<section aria-labelledby="entries">
+  <h2 id="entries">Journal entries</h2>
+  <p>Date every entry {{ rec.report.date.strftime("%m/%d/%Y") }}.
+    {% if rec.has_exports %}“One side found” means the other account’s export was not uploaded.{% endif %}</p>
+  {% for batch, entries in rec.entries|groupby("batch")|reverse %}
+  <div class="scroll">
+    <table>
+      <caption>{{ "Entries that hit the settlement account" if batch == "Settlement" else "Accruals and market value" }}</caption>
+      <thead><tr><th>Entry</th><th>Class or CD</th><th>Debit</th><th>Credit</th><th class="amount">Amount</th>
+        <th>Where it is in the report</th>{% if rec.has_exports %}<th>In the GL?</th>{% endif %}</tr></thead>
+      <tbody>
+        {% for entry in entries %}
+        <tr><td>{{ entry.kind }}</td><td>{{ entry.asset_class }}</td><td>{{ entry.debit }}</td><td>{{ entry.credit }}</td>
+          <td class="amount">{{ money(entry.amount) }}</td>
+          <td class="source">{{ entry.source }}{% if entry.in_transit %} (in transit){% endif %}</td>
+          {% if rec.has_exports %}<td>{{ status(entry.posted or "No export") }}</td>{% endif %}</tr>
+        {% endfor %}
+      </tbody>
+      {% if batch == "Settlement" %}
+      <tfoot>
+        <tr class="total"><td colspan="4">Net change to GL {{ rec.config.settlement }}</td>
+          <td class="amount">{{ money(rec.settlement_net) }}</td><td colspan="2"></td></tr>
+        {% if rec.settlement_figure is not none %}
+        <tr><td colspan="4">Settlement rec figure from finance</td>
+          <td class="amount">{{ money(rec.settlement_figure) }}</td><td colspan="2"></td></tr>
+        <tr class="total"><td colspan="4">Difference to write off</td>
+          <td class="amount">{{ money(rec.settlement_difference) }}</td>
+          <td class="source" colspan="2">{% if rec.settlement_difference %}Debit
+            {{ rec.config.settlement if rec.settlement_difference > 0 else rec.config.write_off }}, credit
+            {{ rec.config.write_off if rec.settlement_difference > 0 else rec.config.settlement }}{% endif %}</td></tr>
+        {% endif %}
+      </tfoot>
+      {% endif %}
+    </table>
+  </div>
+  {% endfor %}
+</section>
+
+<section aria-labelledby="balances">
+  <h2 id="balances">Balances against Wisdom</h2>
+  {% if not rec.has_exports %}
+  <p>Post the entries, then run this again with the Wisdom exports to fill in this check.</p>
+  {% endif %}
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Class</th><th>Balance</th><th>GL</th><th class="amount">Report</th><th class="amount">Wisdom</th>
+        <th class="amount">Difference</th><th>Result</th></tr></thead>
+      {% for class_name, lines in rec.gl_lines|groupby("asset_class") %}
+      <tbody>
+        {% for line in lines %}
+        <tr><td>{{ class_name if loop.first }}</td><td>{{ line.name }}</td><td>{{ line.account }}</td>
+          <td class="amount">{{ money(line.report_balance) }}</td>
+          <td class="amount">{{ money(line.gl_balance) }}</td>
+          <td class="amount">{{ money(line.difference) }}</td>
+          <td>{{ status(line.status) }}</td></tr>
+        {% endfor %}
+      </tbody>
+      {% endfor %}
+    </table>
+  </div>
+</section>
+
+<details>
+  <summary>All {{ rec.checks|length }} report checks</summary>
+  <p>These prove the PDF was read correctly, using the report's own totals.</p>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Check</th><th class="amount">Expected</th><th class="amount">Read</th><th>Result</th></tr></thead>
+      <tbody>
+        {% for check in rec.checks %}
+        <tr><td>{{ check.name }}</td><td class="amount">{{ money(check.expected) }}</td>
+          <td class="amount">{{ money(check.actual) }}</td><td>{{ status("Ties" if check.ok else "Review") }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</details>
+
+<p class="again"><a href="{{ url_for('home_routes.home') }}">Run another month</a></p>
+{% endblock %}

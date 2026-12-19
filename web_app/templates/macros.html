@@ -1,0 +1,14 @@
+{# Accounting style: negatives in parentheses, zero as a dash, unknown left blank #}
+{% macro money(value) -%}
+  {%- if value is none -%}
+  {%- elif value == 0 -%}-
+  {%- elif value < 0 -%}({{ "{:,.2f}".format(-value) }})
+  {%- else -%}{{ "{:,.2f}".format(value) }}
+  {%- endif -%}
+{%- endmacro %}
+
+{# A result word with an auditor's tick mark: green tick, red flag, or plain #}
+{% macro status(word) -%}
+  {%- set mark = {"Ties": "tick", "Posted": "tick", "Rounding": "tick", "Review": "flag", "Not found": "flag"}.get(word, "plain") -%}
+  <span class="mark {{ mark }}">{{ word }}</span>
+{%- endmacro %}
