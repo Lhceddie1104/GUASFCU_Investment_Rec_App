@@ -1,0 +1,8 @@
+flask~=3.1
+gunicorn~=23.0
+openpyxl~=3.1
+pdfplumber~=0.11
+pypdf>=5.0
+pytest>=8.0
+python-dotenv~=1.0
+xlsxwriter~=3.2

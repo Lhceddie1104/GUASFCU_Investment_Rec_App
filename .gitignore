@@ -221,3 +221,14 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Private to GUASFCU: never commit the real GL map, reports, GL exports or finished recs
+config/gl_accounts.json
+*.pdf
+*.xls
+*.xlsx
+*.xlsm
+!sample_data/**/*.pdf
+!sample_data/**/*.xlsx
+!docs/*.pdf
+.DS_Store
