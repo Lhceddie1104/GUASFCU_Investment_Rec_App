@@ -146,12 +146,11 @@ flake8 linter, on every push and pull request to `main`.
 ## Release a new version of the download
 
 `desktop.py` is the double-click version, and `desktop.spec` is how PyInstaller packages it. GitHub Actions builds it for
-Mac and Windows on every pull request and tries each one out. To publish a new version, push a version tag from `main`:
+Mac and Windows on every pull request and tries each one out.
 
-```sh
-git tag v1.0.1
-git push origin v1.0.1
-```
+To publish a new version, go to [Draft a new release](https://github.com/Lhceddie1104/GUASFCU_Investment_Rec_App/releases/new),
+type a new tag such as `v1.0.1`, choose **Create new tag**, and click **Publish release**. GitHub adds the three
+downloads to it in about five minutes.
 
 ## Deploy
 
