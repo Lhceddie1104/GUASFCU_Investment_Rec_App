@@ -16,8 +16,14 @@
       </picture>
       <span>Investment rec</span>
     </a>
-    {% if session.logged_in %}
-    <form method="post" action="{{ url_for('login_routes.logout') }}"><button class="quiet">Log out</button></form>
+    {% if session.logged_in or not config.APP_PASSWORD %}
+    <nav>
+      <a href="{{ url_for('home_routes.home') }}">Reconcile</a>
+      <a href="{{ url_for('cd_routes.cds') }}">CD accounts</a>
+      {% if session.logged_in %}
+      <form method="post" action="{{ url_for('login_routes.logout') }}"><button class="quiet">Log out</button></form>
+      {% endif %}
+    </nav>
     {% endif %}
   </header>
   <main>{% block content %}{% endblock %}</main>

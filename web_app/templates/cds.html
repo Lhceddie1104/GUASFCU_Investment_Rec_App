@@ -1,0 +1,44 @@
+{% extends "layout.html" %}
+{% block title %}CD accounts{% endblock %}
+{% block content %}
+<div class="intro">
+  <h1>CD accounts</h1>
+  <p>Each CD posts to its own two GL accounts. Create the accounts in Wisdom first, then add them here.</p>
+</div>
+
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+{% for message in get_flashed_messages() %}<p class="saved" role="status">{{ message }}</p>{% endfor %}
+{% if is_example %}<p class="error">These are example accounts. To use real ones, copy
+  config/gl_accounts.example.json to config/gl_accounts.json.</p>{% endif %}
+
+<section aria-labelledby="add">
+  <h2 id="add">Add a CD, or change one</h2>
+  <p>To change a CD, enter its CUSIP again with the new details.</p>
+  <form class="fields" method="post" action="{{ url_for('cd_routes.save') }}">
+    <label>CUSIP <input type="text" name="cusip" value="{{ form.cusip }}" maxlength="9" required autocomplete="off"></label>
+    <label class="wide">Name <input type="text" name="name" value="{{ form.name }}" required autocomplete="off"></label>
+    <label>Principal GL <input type="text" name="principal" value="{{ form.principal }}" inputmode="numeric" required
+      autocomplete="off"></label>
+    <label>Interest receivable GL <input type="text" name="interest" value="{{ form.interest }}" inputmode="numeric"
+      required autocomplete="off"></label>
+    <button>Save CD</button>
+  </form>
+</section>
+
+<section aria-labelledby="list">
+  <h2 id="list">CDs on file</h2>
+  <p>When a CD matures, keep it here until the results page shows both of its accounts at zero. Then remove it.</p>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>CD</th><th>CUSIP</th><th>Principal GL</th><th>Interest receivable GL</th><th></th></tr></thead>
+      <tbody>
+        {% for cusip, cd in cds.items() %}
+        <tr><td>{{ cd.name }}</td><td>{{ cusip }}</td><td>{{ cd.principal }}</td><td>{{ cd.interest }}</td>
+          <td><form method="post" action="{{ url_for('cd_routes.remove', cusip=cusip) }}">
+            <button class="quiet" aria-label="Remove {{ cd.name }}">Remove</button></form></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
