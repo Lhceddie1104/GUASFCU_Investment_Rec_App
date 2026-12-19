@@ -44,7 +44,7 @@ def test_upload(make_client):
     })
     assert response.status_code == 200
     assert b"Difference to write off" in response.data
-    assert b"base64," in response.data  # the workbook is inside the page
+    assert response.data.count(b"base64,") == 2  # both Excel files are inside the page
 
 
 def test_upload_with_only_the_report(make_client):
