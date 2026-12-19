@@ -1,5 +1,5 @@
 # Builds the double-click app for Mac and Windows and tries it out on each.
-# Pushing a version tag, such as v1.0.0, also puts the apps on the Releases page.
+# Publishing a release with a version tag, such as v1.0.0, also adds the apps to that release.
 name: Desktop app
 
 on:
@@ -67,7 +67,11 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           merge-multiple: true
-      - name: Publish the apps
+      - name: Add the apps to the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "${{ github.ref_name }}" GUASFCU-* --repo "${{ github.repository }}" --title "GUASFCU Investment Rec ${{ github.ref_name }}" --notes "Mac with an M1 or newer chip - GUASFCU-Investment-Rec-Mac.zip. Older Intel Mac - GUASFCU-Investment-Rec-Mac-Intel.zip. Windows - GUASFCU-Investment-Rec-Windows.exe. See the README for how to open it the first time."
+          TAG: ${{ github.ref_name }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release view "$TAG" || gh release create "$TAG" --title "GUASFCU Investment Rec $TAG" --notes "See the README for how to open the app."
+          gh release upload "$TAG" GUASFCU-* --clobber
