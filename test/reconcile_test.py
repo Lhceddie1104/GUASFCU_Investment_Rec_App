@@ -1,0 +1,69 @@
+"""Checking the report against itself and against the GL."""
+
+from datetime import date
+
+from app.reconcile import drop_reversals, reconcile
+from app.wisdom import Posting
+
+
+def test_every_report_check_passes_on_the_sample(report, config):
+    rec = reconcile(report, config)
+    assert rec.checks_passed == len(rec.checks) == 41
+    assert rec.attention == []
+
+
+def test_a_misread_number_fails_a_check(report, config):
+    report.activity["MBS - Fixed Rate"]["Book Value"] += 100
+    rec = reconcile(report, config)
+    assert [check.name for check in rec.checks if not check.ok] == ["Book Value: groups add up to Total Portfolio"]
+    assert "Report check failed" in rec.attention[0]
+
+
+def test_a_missed_cd_fails_the_cd_checks(report, config):
+    report.cd_coupons.pop()
+    rec = reconcile(report, config)
+    assert len(rec.checks) - rec.checks_passed == 2
+
+
+def test_the_planted_posting_mistake_is_caught(report, config, gl_accounts):
+    """The sample GL has Agencies accretion posted as 148.25 instead of 184.25."""
+    rec = reconcile(report, config, gl_accounts)
+    assert [(e.kind, e.amount) for e in rec.entries if e.posted == "Not found"] == [("Accretion", 184.25)]
+    assert sorted((account.number, posting.amount) for account, posting in rec.unexplained) == [
+        ("200300", 148.25), ("410300", -148.25)]
+    assert {line.account: line.difference for line in rec.gl_lines if line.status == "Review"} == {
+        "200300": 36.00, "410300": -36.00}
+
+
+def test_an_entry_posted_twice_is_reported(report, config, gl_accounts):
+    [income] = [account for account in gl_accounts if account.number == "400100"]
+    income.postings.append(income.postings[0])
+    rec = reconcile(report, config, gl_accounts)
+    assert ("400100", -2219.02) in [(account.number, posting.amount) for account, posting in rec.unexplained]
+
+
+def test_reversed_postings_are_not_reported():
+    day = date(2026, 3, 31)
+    entry, reversal, other = [Posting(day, "", "", amount) for amount in (50.0, -50.0, 7.0)]
+    assert drop_reversals([entry, reversal, other]) == [other]
+
+
+def test_without_exports_there_is_nothing_to_compare(report, config):
+    rec = reconcile(report, config)
+    assert {line.status for line in rec.gl_lines} == {"No export"}
+    assert {entry.posted for entry in rec.entries} == {""}
+
+
+def test_an_export_that_stops_before_month_end_is_reported(report, config, gl_accounts):
+    gl_accounts[0].end = date(2026, 3, 15)
+    rec = reconcile(report, config, gl_accounts)
+    assert f"GL {gl_accounts[0].number} does not cover 03/31/2026" in rec.attention[0]
+
+
+def test_settlement_difference(report, config):
+    assert reconcile(report, config).settlement_difference is None
+    small = reconcile(report, config, settlement_figure=-126051.09)
+    assert small.settlement_difference == 0.03
+    assert small.attention == []
+    large = reconcile(report, config, settlement_figure=-126000.00)
+    assert "too much to write off" in large.attention[0]
