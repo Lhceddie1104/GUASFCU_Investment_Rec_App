@@ -1,0 +1,43 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="intro">
+  <h1>Reconcile this month’s investments</h1>
+  <p>Upload the Reportfolio PDF. You get the journal entries to post, a check against Wisdom,
+     and the finished Excel workbook.</p>
+</div>
+
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+
+<form class="worksheet" method="post" enctype="multipart/form-data"
+      action="{{ url_for('home_routes.run_reconciliation') }}" data-busy="Reading the report…">
+  <div class="step">
+    <span class="number" aria-hidden="true">1</span>
+    <label for="report">Reportfolio PDF</label>
+    <p>The full monthly report, straight from Reportfolio.</p>
+    <input type="file" id="report" name="report" accept="application/pdf,.pdf" required>
+  </div>
+
+  <div class="step">
+    <span class="number" aria-hidden="true">2</span>
+    <label for="gl_exports">Wisdom GL exports <em>optional</em></label>
+    <p>After posting, export the Detailed Trial Balance for each investment GL, dated through month-end.
+       Select all the files at once.</p>
+    <input type="file" id="gl_exports" name="gl_exports" accept=".xlsx" multiple>
+  </div>
+
+  <div class="step">
+    <span class="number" aria-hidden="true">3</span>
+    <label for="settlement_figure">Settlement rec figure <em>optional</em></label>
+    <p>The investment total finance found in the settlement account. It gives you the write-off.</p>
+    <input type="text" id="settlement_figure" name="settlement_figure" inputmode="text" placeholder="0.00">
+    <label class="check"><input type="checkbox" name="interest_in_transit">
+      Agencies interest arrived after month-end, so leave it out</label>
+  </div>
+
+  <div class="actions">
+    <button>Run the reconciliation</button>
+    <a href="{{ url_for('home_routes.sample') }}">Try it with sample data</a>
+  </div>
+  <p class="fine">Your files are used for this one run and are not kept.</p>
+</form>
+{% endblock %}
