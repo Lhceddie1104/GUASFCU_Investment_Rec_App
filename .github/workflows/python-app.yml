@@ -1,0 +1,30 @@
+# Runs the linter and the tests on every push and pull request to main
+name: Python application
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install flake8 -r requirements.txt
+      - name: Lint with flake8
+        run: flake8 . --count --max-complexity=10 --max-line-length=120 --statistics
+      - name: Test with pytest
+        run: pytest
