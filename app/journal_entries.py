@@ -37,7 +37,7 @@ class Entry:
     amount: float
     source: str                                    # where the amount is in the report
     cells: list = field(default_factory=list)      # [(group, field)] behind the amount, for Excel formulas
-    in_transit: bool = False                       # True if the cash arrives next month
+    left_out: str = ""                             # why it is not in the settlement figure, if it isn't
     cusip: str = ""                                # CDs only
     posted: str = ""                               # set once the GL exports are checked
 
@@ -49,17 +49,21 @@ def make_entry(batch, kind, asset_class, debit, credit, amount, source, cells=()
     return Entry(batch, kind, asset_class, debit, credit, round(abs(amount), 2), source, list(cells))
 
 
-def build_entries(report, config, interest_in_transit=False):
+def build_entries(report, config, interest_in_transit=False, cd_trades_posted=False):
     """All of the month's entries, settlement batch first. Zero-amount entries are left out.
 
-    interest_in_transit marks Agencies interest that was paid at month-end but arrives next month.
+    Two kinds of entry can be left out of the settlement figure:
+        interest_in_transit   Agencies interest that was paid at month-end but arrives next month
+        cd_trades_posted      CDs bought or matured that were already posted on the day they settled
     """
     entries = [entry for name, accounts in config["classes"].items()
                for entry in class_entries(report, name, accounts, config["settlement"])]
     entries += cd_entries(report, config)
     for entry in entries:
         if interest_in_transit and entry.kind == "Interest Payments" and entry.asset_class == "Agencies":
-            entry.in_transit = True
+            entry.left_out = "In transit"
+        if cd_trades_posted and entry.kind in ("CD Purchases", "CD Maturities"):
+            entry.left_out = "Already posted"
     return sorted((entry for entry in entries if entry.amount), key=lambda entry: entry.batch != SETTLEMENT)
 
 
@@ -104,9 +108,9 @@ def cd_entries(report, config):
 
 
 def settlement_net(entries, settlement):
-    """Net change to the settlement account from this month's entries, leaving out cash in transit."""
+    """Net change to the settlement account from this month's entries, less any that are left out."""
     net = sum(entry.amount if entry.debit == settlement else -entry.amount
-              for entry in entries if entry.batch == SETTLEMENT and not entry.in_transit)
+              for entry in entries if entry.batch == SETTLEMENT and not entry.left_out)
     return round(net, 2)
 
 

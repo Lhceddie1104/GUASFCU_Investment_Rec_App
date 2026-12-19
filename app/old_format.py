@@ -40,7 +40,7 @@ def build_old_format(rec):
     sheet = book["Entries"]
     last_row = write_coupons(sheet, rec)
     write_trades(sheet, rec, last_row + 2)
-    if any(entry.in_transit for entry in rec.entries):
+    if any(entry.left_out == "In transit" for entry in rec.entries):
         sheet["V41"] = "*This didn't arrive until the next month"
         sheet["O61"] = sheet["O61"].value + "-T41"
     return save_with_values(book)
@@ -98,8 +98,13 @@ def write_trades(sheet, rec, row):
         if entries:
             first = write_heading(sheet, row, title, headings)
             row = write_rows(sheet, first, [cd_row(entry) for entry in entries]) + 1
-            if kind == "CD Purchases":  # the old rec has no line for these, so add them to the settlement total
-                sheet["O61"] = f"{sheet['O61'].value}-SUM(S{first}:S{row - 2})"
+            total = sheet["O61"].value  # it already counts maturities, but the old rec has no line for purchases
+            if entries[0].left_out:
+                sheet[f"T{first - 1}"] = "Already posted when settled"
+                total += "-T37" if kind == "CD Maturities" else ""
+            elif kind == "CD Purchases":
+                total += f"-SUM(S{first}:S{row - 2})"
+            sheet["O61"] = total
 
     purchases = [purchase for purchase in rec.report.purchases if purchase not in rec.report.cd_purchases]
     if purchases:

@@ -99,6 +99,11 @@ http://127.0.0.1:5001 instead.
   both accounts to be zero, and tells you if either one isn't. Remove the CD from the **CD accounts** page once both are.
 - **Reusing a GL:** remove the matured CD first. The app won't let two CDs share an account.
 
+### When a payment is not in finance's settlement figure
+
+The upload page has two boxes for this. Tick one if Agencies interest paid at month-end arrives the next month. Tick the
+other if a CD bought or matured this month was already posted on the day it settled.
+
 ## Run the tests
 
 ```sh

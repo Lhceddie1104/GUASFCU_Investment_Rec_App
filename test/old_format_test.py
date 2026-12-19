@@ -55,6 +55,8 @@ def test_settlement_total_matches_the_app(rec, report, config):
     assert (entries["S62"].value, entries["S63"].value) == (0.03, -0.03)
     in_transit = reconcile(report, config, interest_in_transit=True)
     assert open_rec(in_transit)["Entries"]["O61"].value == in_transit.settlement_net
+    already_posted = reconcile(report, config, cd_trades_posted=True)
+    assert open_rec(already_posted)["Entries"]["O61"].value == already_posted.settlement_net
 
 
 def test_lists_under_the_entries(rec):

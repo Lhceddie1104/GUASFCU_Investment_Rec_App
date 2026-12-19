@@ -37,6 +37,7 @@ def run_reconciliation():
                          for file in request.files.getlist("gl_exports") if file.filename],
             settlement_figure=parse_amount(request.form.get("settlement_figure", "")),
             interest_in_transit="interest_in_transit" in request.form,
+            cd_trades_posted="cd_trades_posted" in request.form,
         )
     except (ReportError, ExportError) as error:
         return render_template("home.html", error=str(error)), 400

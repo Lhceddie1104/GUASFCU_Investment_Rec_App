@@ -48,6 +48,12 @@ def test_settlement_net_leaves_out_cash_in_transit(report, config):
     assert round(everything - without_agencies, 2) == 1875.00  # the Treasury interest
 
 
+def test_settlement_net_leaves_out_cd_trades_already_posted(report, config):
+    entries = build_entries(report, config, cd_trades_posted=True)
+    assert settlement_net(entries, config["settlement"]) == -76051.12  # 150,000 bought and 100,000 matured
+    assert find(entries, "CD Purchases", "Cedar Valley Bank")[2] == 150000  # still listed
+
+
 def test_find_problems_is_empty_for_a_normal_month(report, config):
     assert find_problems(report, config) == []
 

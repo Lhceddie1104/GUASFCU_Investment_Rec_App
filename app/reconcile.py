@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass, field
 
-from app.journal_entries import build_entries, find_problems, new_cds, settlement_net
+from app.journal_entries import SETTLEMENT, build_entries, find_problems, new_cds, settlement_net
 from app.reportfolio import CD_GROUP, FIELDS, TOTAL
 
 PENNY = 0.02       # the report's own totals can be off by a cent from rounding
@@ -111,10 +111,10 @@ COVER_ROWS = [
 ]
 
 
-def reconcile(report, config, gl_accounts=(), settlement_figure=None, interest_in_transit=False):
-    """Run every step for one month and return a Reconciliation."""
+def reconcile(report, config, gl_accounts=(), settlement_figure=None, **left_out):
+    """Run every step for one month and return a Reconciliation. For left_out, see build_entries."""
     accounts = {account.number: account for account in gl_accounts}
-    entries = build_entries(report, config, interest_in_transit)
+    entries = build_entries(report, config, **left_out)
     problems = find_problems(report, config)
     for account in gl_accounts:
         if not account.start <= report.date <= account.end:
@@ -204,8 +204,10 @@ def match_postings(entries, accounts, config, day):
     # Newest first, so month-end postings match before corrections made earlier in the month
     open_postings = {number: account.postings_in_month(day)[::-1] for number, account in accounts.items()}
 
-    for entry in entries:
-        sides = [take_posting(open_postings.get(number), amount)
+    settlement = config["settlement"]
+    cash_sides = match_cash_sides(entries, open_postings.get(settlement), settlement)
+    for entry, cash_side in zip(entries, cash_sides):
+        sides = [cash_side if number == settlement else take_posting(open_postings.get(number), amount)
                  for number, amount in [(entry.debit, entry.amount), (entry.credit, -entry.amount)]]
         if False in sides:
             entry.posted = "Not found"
@@ -220,6 +222,25 @@ def match_postings(entries, accounts, config, day):
     investment_accounts |= {cd["principal"] for cd in config["cds"].values()}
     return [(accounts[number], posting) for number in open_postings if number in investment_accounts
             for posting in drop_reversals(open_postings[number])]
+
+
+def match_cash_sides(entries, postings, settlement):
+    """Look for each entry's settlement side. Returns a result for every entry, in order.
+
+    CDs of the same kind are sometimes posted one by one and sometimes as a single total, so look
+    for all of the separate amounts first, then for the total.
+    """
+    found = {}
+    for kind in dict.fromkeys(entry.kind for entry in entries if entry.batch == SETTLEMENT):
+        group = [i for i, entry in enumerate(entries) if entry.kind == kind]
+        amounts = [entries[i].amount if entries[i].debit == settlement else -entries[i].amount for i in group]
+        trial = list(postings or [])
+        if kind.startswith("CD") and not all([take_posting(trial, amount) for amount in amounts]) \
+                and take_posting(postings, round(sum(amounts), 2)):
+            found.update(dict.fromkeys(group, True))
+        else:
+            found.update({i: take_posting(postings, amount) for i, amount in zip(group, amounts)})
+    return [found.get(i) for i in range(len(entries))]
 
 
 def take_posting(postings, amount):
