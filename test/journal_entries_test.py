@@ -60,4 +60,4 @@ def test_find_problems_reports_what_the_rules_do_not_cover(report, config):
     assert len(problems) == 3
     assert "Floating Rate Notes has no GL accounts" in problems[1]
     assert "MBS - Fixed Rate has 5,000.00 in Sales" in problems[0]
-    assert "CD 00000AAA1 (MAPLE STREET BANK) is new" in problems[2]
+    assert "CD 00000AAA1 (MAPLE STREET BANK) has no GL accounts yet" in problems[2]

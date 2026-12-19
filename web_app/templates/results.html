@@ -22,12 +22,18 @@
 <section class="attention" aria-labelledby="attention">
   <h2 id="attention">Needs attention</h2>
   <ul>{% for item in rec.attention %}<li>{{ item }}</li>{% endfor %}</ul>
+  {% if not rec.config.example %}{% for cd in rec.new_cds %}
+  <p class="fix"><a href="{{ url_for('cd_routes.cds', cusip=cd.cusip, name=cd.issuer.title()) }}">Add GL accounts for
+    {{ cd.issuer.title() }}</a>, then run this month again.</p>
+  {% endfor %}{% endif %}
 </section>
 {% endif %}
 
 <section aria-labelledby="entries">
   <h2 id="entries">Journal entries</h2>
   <p>Date every entry {{ rec.report.date.strftime("%m/%d/%Y") }}.
+    {% if rec.report.cd_purchases or rec.report.cd_maturities %}A CD bought or matured this month may already be in
+    Wisdom from the day it settled, so check before you post it.{% endif %}
     {% if rec.has_exports %}“One side found” means the other account’s export was not uploaded.{% endif %}</p>
   {% for batch, entries in rec.entries|groupby("batch")|reverse %}
   <div class="scroll">
@@ -86,6 +92,32 @@
     </table>
   </div>
 </section>
+
+{% if rec.cd_lines %}
+<section aria-labelledby="cds">
+  <h2 id="cds">CD accounts against Wisdom</h2>
+  <p>Principal should equal the CD’s par value. Interest receivable should equal the interest it has earned but not
+    paid. Both should be zero once a CD matures.</p>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>CD</th><th>Account</th><th>GL</th><th class="amount">Report</th><th class="amount">Wisdom</th>
+        <th class="amount">Difference</th><th>Result</th></tr></thead>
+      {% for pair in rec.cd_lines|batch(2) %}
+      <tbody>
+        {% for line in pair %}
+        <tr><td>{% if loop.first %}{{ line.asset_class }}{% else %}<span class="source">{{ line.note }}</span>{% endif %}</td>
+          <td>{{ line.name }}</td><td>{{ line.account }}</td>
+          <td class="amount">{{ money(line.report_balance) }}</td>
+          <td class="amount">{{ money(line.gl_balance) }}</td>
+          <td class="amount">{{ money(line.difference) }}</td>
+          <td>{{ status(line.status) }}</td></tr>
+        {% endfor %}
+      </tbody>
+      {% endfor %}
+    </table>
+  </div>
+</section>
+{% endif %}
 
 <details>
   <summary>All {{ rec.checks|length }} report checks</summary>

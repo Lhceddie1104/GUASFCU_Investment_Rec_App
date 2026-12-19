@@ -8,7 +8,7 @@ from app.wisdom import Posting
 
 def test_every_report_check_passes_on_the_sample(report, config):
     rec = reconcile(report, config)
-    assert rec.checks_passed == len(rec.checks) == 41
+    assert rec.checks_passed == len(rec.checks) == 43
     assert rec.attention == []
 
 
@@ -20,9 +20,9 @@ def test_a_misread_number_fails_a_check(report, config):
 
 
 def test_a_missed_cd_fails_the_cd_checks(report, config):
-    report.cd_coupons.pop()
+    report.cds.pop(1)
     rec = reconcile(report, config)
-    assert len(rec.checks) - rec.checks_passed == 2
+    assert len(rec.checks) - rec.checks_passed == 4  # par value, accrued interest, and both coupon checks
 
 
 def test_the_planted_posting_mistake_is_caught(report, config, gl_accounts):
@@ -52,6 +52,23 @@ def test_without_exports_there_is_nothing_to_compare(report, config):
     rec = reconcile(report, config)
     assert {line.status for line in rec.gl_lines} == {"No export"}
     assert {entry.posted for entry in rec.entries} == {""}
+
+
+def test_cds_tie_to_their_own_accounts(report, config, gl_accounts):
+    rec = reconcile(report, config, gl_accounts)
+    assert [(line.name, line.report_balance, line.status) for line in rec.cd_lines if line.account[-3:] == "200"] == [
+        ("Principal", 250000.00, "Ties"), ("Interest receivable", 945.20, "Ties")]
+
+
+def test_a_matured_cd_should_have_nothing_left(report, config, gl_accounts):
+    """It is expected to be zero in the month it matures, and every month after while it is still listed."""
+    [principal] = [account for account in gl_accounts if account.number == "210100"]
+    principal.postings.clear()  # the maturity was never posted
+    for cds in (report.cds, report.cds[1:]):
+        report.cds = cds
+        [line] = [line for line in reconcile(report, config, gl_accounts).cd_lines if line.account == "210100"]
+        assert (line.report_balance, line.gl_balance, line.status) == (0, 100000, "Review")
+        assert "should be zero" in line.note
 
 
 def test_an_export_that_stops_before_month_end_is_reported(report, config, gl_accounts):

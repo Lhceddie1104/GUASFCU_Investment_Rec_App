@@ -2,10 +2,12 @@
 
 import os
 import secrets
+from urllib.parse import urlsplit
 
 from dotenv import load_dotenv
-from flask import Flask, redirect, request, session, url_for
+from flask import Flask, abort, redirect, request, session, url_for
 
+from web_app.routes.cd_routes import cd_routes
 from web_app.routes.home_routes import home_routes
 from web_app.routes.login_routes import login_routes
 
@@ -25,7 +27,15 @@ def create_app():
     app.secret_key = app.secret_key or secrets.token_hex()
 
     app.register_blueprint(home_routes)
+    app.register_blueprint(cd_routes)
     app.register_blueprint(login_routes)
+
+    @app.before_request
+    def refuse_other_sites():
+        """Only accept forms sent from this app's own pages, so another site can't change the GL accounts."""
+        origin = request.headers.get("Origin")
+        if request.method == "POST" and origin and urlsplit(origin).netloc != request.host:
+            abort(403)
 
     @app.before_request
     def require_login():

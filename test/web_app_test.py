@@ -1,5 +1,7 @@
 """The web pages, using Flask's test client (no server or network needed)."""
 
+import json
+
 import pytest
 
 from app.gl_config import EXAMPLE_CONFIG
@@ -12,10 +14,10 @@ from web_app.routes.home_routes import parse_amount
 @pytest.fixture
 def make_client(monkeypatch):
     """Start the app with its own settings, ignoring any .env file on this computer."""
-    def make(password="", secret_key="test"):
+    def make(password="", secret_key="test", config=EXAMPLE_CONFIG):
         monkeypatch.setenv("APP_PASSWORD", password)
         monkeypatch.setenv("SECRET_KEY", secret_key)
-        monkeypatch.setenv("GL_CONFIG_PATH", str(EXAMPLE_CONFIG))
+        monkeypatch.setenv("GL_CONFIG_PATH", str(config))
         return create_app().test_client()
     return make
 
@@ -61,6 +63,39 @@ def test_bad_uploads_explain_the_problem(make_client, data, message):
     response = make_client().post("/reconcile", data=files)
     assert response.status_code == 400
     assert message in response.data
+
+
+def test_cd_accounts_page(make_client, private_config):
+    client = make_client(config=private_config)
+    response = client.post("/cds", data={"cusip": "00000eee5", "name": "Elm Bank", "principal": "210500",
+                                         "interest": "220500"}, follow_redirects=True)
+    assert b"Saved Elm Bank" in response.data
+    assert json.loads(private_config.read_text())["cds"]["00000EEE5"] == {
+        "name": "Elm Bank", "principal": "210500", "interest": "220500"}
+
+    response = client.post("/cds/00000EEE5/remove", follow_redirects=True)
+    assert b"Removed Elm Bank (CUSIP 00000EEE5, GL 210500 and 220500)" in response.data
+    assert "00000EEE5" not in json.loads(private_config.read_text())["cds"]
+
+
+def test_cd_accounts_page_keeps_what_was_typed(make_client, private_config):
+    response = make_client(config=private_config).post("/cds", data={"cusip": "123", "name": "Elm Bank"})
+    assert response.status_code == 400
+    assert b"A CUSIP has 9 letters" in response.data
+    assert b"Elm Bank" in response.data
+
+
+def test_a_new_cd_links_to_the_form(make_client, private_config):
+    config = json.loads(private_config.read_text())
+    del config["cds"]["00000CCC3"]
+    private_config.write_text(json.dumps(config))
+    response = make_client(config=private_config).post("/reconcile", data={"report": SAMPLE_PDF.open("rb")})
+    assert b"/cds?cusip=00000CCC3" in response.data
+
+
+def test_forms_from_other_sites_are_refused(make_client):
+    response = make_client().post("/cds", headers={"Origin": "https://example.com"})
+    assert response.status_code == 403
 
 
 def test_password_protects_every_page(make_client):

@@ -1,5 +1,6 @@
 """Shared test data. Every test uses the fictional sample month, so none needs a private file."""
 
+import json
 import sys
 from pathlib import Path
 
@@ -29,3 +30,12 @@ def config():
 @pytest.fixture
 def gl_accounts():
     return [read_gl_export(path) for path in SAMPLE_EXPORTS]
+
+
+@pytest.fixture
+def private_config(tmp_path, config):
+    """A copy of the account map that can be changed, as the real one can."""
+    del config["example"]
+    path = tmp_path / "gl_accounts.json"
+    path.write_text(json.dumps(config))
+    return path

@@ -38,6 +38,7 @@ class Entry:
     source: str                                    # where the amount is in the report
     cells: list = field(default_factory=list)      # [(group, field)] behind the amount, for Excel formulas
     in_transit: bool = False                       # True if the cash arrives next month
+    cusip: str = ""                                # CDs only
     posted: str = ""                               # set once the GL exports are checked
 
 
@@ -80,20 +81,25 @@ def class_entries(report, name, accounts, settlement):
 
 
 def cd_entries(report, config):
-    """Entries for CDs. Every CD has its own principal and interest accounts, so each gets its own line."""
-    settlement = config["settlement"]
+    """Entries for CDs. Every CD has its own principal and interest accounts, so each gets its own line.
+
+    They come out in the order of the account map, so the list looks the same every month.
+    """
+    settlement, order = config["settlement"], list(config["cds"])
     entries = []
     for kind, trades, account, source in [
         ("CD Purchases", report.cd_purchases, "principal", "Section V-O, Purch Principal"),
         ("CD Maturities", report.cd_maturities, "principal", "Section V-P, Principal"),
         ("CD Interest", report.cd_coupons, "interest", "Section IV-H, Coupon Pmt"),
     ]:
-        for trade in trades:
+        for trade in sorted(trades, key=lambda t: order.index(t["cusip"]) if t["cusip"] in order else len(order)):
             cd = config["cds"].get(trade["cusip"], {"name": trade["issuer"]})
             debit, credit = settlement, cd.get(account, "No GL set")
             if kind == "CD Purchases":
                 debit, credit = credit, debit
-            entries.append(make_entry(SETTLEMENT, kind, cd["name"], debit, credit, trade["amount"], source))
+            entry = make_entry(SETTLEMENT, kind, cd["name"], debit, credit, trade["amount"], source)
+            entry.cusip = trade["cusip"]
+            entries.append(entry)
     return entries
 
 
@@ -113,7 +119,16 @@ def find_problems(report, config):
         for name in ["Sales", "Profit/(Loss) on Sale", "Profit/(Loss) on Call", "Accrual Adjust"]:
             if report.activity[group][name]:
                 problems.append(f"{group} has {report.activity[group][name]:,.2f} in {name}. Post this one by hand.")
-    for trade in report.cd_purchases + report.cd_maturities + report.cd_coupons:
-        if trade["cusip"] not in config["cds"]:
-            problems.append(f"CD {trade['cusip']} ({trade['issuer']}) is new. Add its accounts to the GL account map.")
-    return list(dict.fromkeys(problems))  # same order, no repeats
+    problems += [f"CD {cd['cusip']} ({cd['issuer']}) has no GL accounts yet. Add them on the CD accounts page."
+                 for cd in new_cds(report, config)]
+    return problems
+
+
+def new_cds(report, config):
+    """CDs in the report that are not in the account map."""
+    return [cd for cd in report.cds if cd["cusip"] not in config["cds"]]
+
+
+def as_number(account):
+    """GL numbers are stored as numbers so they can be filtered and looked up."""
+    return int(account) if account.isdigit() else account

@@ -1,4 +1,4 @@
-"""Load the GL account map: which general ledger accounts each security group posts to.
+"""The GL account map: which general ledger accounts each security group posts to.
 
 The real map is private (it describes GUASFCU's books and holdings), so it lives in
 config/gl_accounts.json, which git ignores. The repo only holds a fictional example.
@@ -6,6 +6,7 @@ config/gl_accounts.json, which git ignores. The repo only holds a fictional exam
 
 import json
 import os
+import re
 from pathlib import Path
 
 CONFIG_DIR = Path(__file__).parent.parent / "config"
@@ -13,10 +14,68 @@ EXAMPLE_CONFIG = CONFIG_DIR / "gl_accounts.example.json"
 PRIVATE_CONFIG = CONFIG_DIR / "gl_accounts.json"
 
 
+class ConfigError(ValueError):
+    """The account map can't be changed as asked. The message is shown to the user."""
+
+
+def config_path():
+    """GL_CONFIG_PATH from .env, else the private map, else the example."""
+    path = os.getenv("GL_CONFIG_PATH") or (PRIVATE_CONFIG if PRIVATE_CONFIG.exists() else EXAMPLE_CONFIG)
+    return Path(path)
+
+
 def load_gl_config(path=None):
-    """Use the given path, else GL_CONFIG_PATH from .env, else the private map, else the example."""
-    path = path or os.getenv("GL_CONFIG_PATH") or (PRIVATE_CONFIG if PRIVATE_CONFIG.exists() else EXAMPLE_CONFIG)
-    return json.loads(Path(path).read_text())
+    """Read the account map."""
+    return json.loads(Path(path or config_path()).read_text())
+
+
+def save_gl_config(config):
+    """Write the account map back to where it came from."""
+    if config.get("example"):
+        raise ConfigError("These are example accounts, so they can't be changed. "
+                          "Copy config/gl_accounts.example.json to config/gl_accounts.json first.")
+    try:
+        config_path().write_text(json.dumps(config, indent=2) + "\n")
+    except OSError as error:
+        raise ConfigError("The account map can't be changed on this computer or server.") from error
+
+
+def add_cd(cusip, name, principal, interest):
+    """Add a CD's two GL accounts to the map, or change them if the CD is already there."""
+    cusip, name, principal, interest = (text.strip() for text in (cusip.upper(), name, principal, interest))
+    config = load_gl_config()
+    if not re.fullmatch(r"[0-9A-Z]{8}\d", cusip):
+        raise ConfigError("A CUSIP has 9 letters and numbers, and ends in a number.")
+    if not name:
+        raise ConfigError("Give the CD a name, such as the bank's name.")
+    if not (principal.isdigit() and interest.isdigit()) or principal == interest:
+        raise ConfigError("Enter two different GL accounts, using numbers only.")
+    for account in (principal, interest):
+        owner = owner_of(account, config, ignore=cusip)
+        if owner:
+            raise ConfigError(f"GL {account} already belongs to {owner}. If that CD has matured and both of its "
+                              "accounts are at zero, remove it first.")
+    config["cds"][cusip] = {"name": name, "principal": principal, "interest": interest}
+    save_gl_config(config)
+
+
+def remove_cd(cusip):
+    """Take a CD out of the map. Returns what was removed, or None if it wasn't there."""
+    config = load_gl_config()
+    removed = config["cds"].pop(cusip, None)
+    save_gl_config(config)
+    return removed
+
+
+def owner_of(account, config, ignore=None):
+    """Who already uses a GL account: a CD's name, an asset class, or None."""
+    for cusip, cd in config["cds"].items():
+        if cusip != ignore and account in (cd["principal"], cd["interest"]):
+            return cd["name"]
+    for name, accounts in config["classes"].items():
+        if account in accounts.values():
+            return name
+    return "the settlement or write-off account" if account in (config["settlement"], config["write_off"]) else None
 
 
 def class_of(group, config):
