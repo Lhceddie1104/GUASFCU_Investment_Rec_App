@@ -13,15 +13,23 @@ CONFIG_DIR = Path(__file__).parent.parent / "config"
 EXAMPLE_CONFIG = CONFIG_DIR / "gl_accounts.example.json"
 PRIVATE_CONFIG = CONFIG_DIR / "gl_accounts.json"
 
+# The accounts every asset class needs
+ACCOUNT_NAMES = ["book_value", "interest_receivable", "interest_income", "amortization", "unrealized_asset",
+                 "unrealized_equity"]
+
 
 class ConfigError(ValueError):
     """The account map can't be changed as asked. The message is shown to the user."""
 
 
+def private_path():
+    """Where the real map belongs: GL_CONFIG_PATH from .env, else the config folder."""
+    return Path(os.getenv("GL_CONFIG_PATH") or PRIVATE_CONFIG)
+
+
 def config_path():
-    """GL_CONFIG_PATH from .env, else the private map, else the example."""
-    path = os.getenv("GL_CONFIG_PATH") or (PRIVATE_CONFIG if PRIVATE_CONFIG.exists() else EXAMPLE_CONFIG)
-    return Path(path)
+    """The real map if there is one, else the example."""
+    return private_path() if private_path().exists() else EXAMPLE_CONFIG
 
 
 def load_gl_config(path=None):
@@ -32,12 +40,29 @@ def load_gl_config(path=None):
 def save_gl_config(config):
     """Write the account map back to where it came from."""
     if config.get("example"):
-        raise ConfigError("These are example accounts, so they can't be changed. "
-                          "Copy config/gl_accounts.example.json to config/gl_accounts.json first.")
+        raise ConfigError("These are example accounts, so they can't be changed. Add your GL account map first.")
     try:
-        config_path().write_text(json.dumps(config, indent=2) + "\n")
+        private_path().parent.mkdir(parents=True, exist_ok=True)
+        private_path().write_text(json.dumps(config, indent=2) + "\n")
     except OSError as error:
         raise ConfigError("The account map can't be changed on this computer or server.") from error
+
+
+def import_gl_config(content):
+    """Check an account map someone was given, as bytes, and save it as this computer's map."""
+    try:
+        config = json.loads(content)
+        accounts = [config["settlement"], config["write_off"]]
+        for gl in config["classes"].values():
+            accounts += [gl[name] for name in ACCOUNT_NAMES]
+            assert gl["groups"]
+        for cd in config["cds"].values():
+            accounts += [cd["principal"], cd["interest"]]
+            assert cd["name"]
+        assert config["cd_group"] and all(account.isdigit() for account in accounts)
+    except (ValueError, KeyError, TypeError, AttributeError, AssertionError) as error:
+        raise ConfigError("That is not a GL account map. Choose the gl_accounts.json file you were given.") from error
+    save_gl_config(config)
 
 
 def add_cd(cusip, name, principal, interest):

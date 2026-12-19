@@ -14,11 +14,11 @@ from web_app.routes.home_routes import parse_amount
 @pytest.fixture
 def make_client(monkeypatch):
     """Start the app with its own settings, ignoring any .env file on this computer."""
-    def make(password="", secret_key="test", config=EXAMPLE_CONFIG):
+    def make(password="", secret_key="test", config=EXAMPLE_CONFIG, is_desktop=False):
         monkeypatch.setenv("APP_PASSWORD", password)
         monkeypatch.setenv("SECRET_KEY", secret_key)
         monkeypatch.setenv("GL_CONFIG_PATH", str(config))
-        return create_app().test_client()
+        return create_app(is_desktop).test_client()
     return make
 
 
@@ -91,6 +91,21 @@ def test_a_new_cd_links_to_the_form(make_client, private_config):
     private_config.write_text(json.dumps(config))
     response = make_client(config=private_config).post("/reconcile", data={"report": SAMPLE_PDF.open("rb")})
     assert b"/cds?cusip=00000CCC3" in response.data
+
+
+def test_desktop_app_asks_for_the_account_map_once(make_client, private_config, tmp_path):
+    client = make_client(config=tmp_path / "new computer" / "gl_accounts.json", is_desktop=True)
+    assert b"First, add the GL account map" in client.get("/").data
+    response = client.post("/account-map", data={"account_map": private_config.open("rb")}, follow_redirects=True)
+    assert b"Saved the GL account map" in response.data
+    assert b"First, add the GL account map" not in response.data
+    assert b"Maple Street Bank" in client.get("/cds").data
+
+
+def test_only_the_desktop_app_takes_an_account_map(make_client, private_config, tmp_path):
+    client = make_client(config=tmp_path / "gl_accounts.json")
+    assert b"First, add the GL account map" not in client.get("/").data
+    assert client.post("/account-map", data={"account_map": private_config.open("rb")}).status_code == 404
 
 
 def test_forms_from_other_sites_are_refused(make_client):

@@ -8,6 +8,18 @@
 
 {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
 
+{% if needs_account_map %}
+<form class="setup" method="post" enctype="multipart/form-data" action="{{ url_for('setup_routes.add_account_map') }}">
+  <h2>First, add the GL account map</h2>
+  <p>The last CIO gives you this file, named gl_accounts.json. You only do this once. Until then, the app uses made-up
+     GL numbers.</p>
+  <label for="account_map">GL account map</label>
+  <input type="file" id="account_map" name="account_map" accept="application/json,.json" required>
+  <button>Save the account map</button>
+</form>
+{% endif %}
+{% for message in get_flashed_messages() %}<p class="saved" role="status">{{ message }}</p>{% endfor %}
+
 <form class="worksheet" method="post" enctype="multipart/form-data"
       action="{{ url_for('home_routes.run_reconciliation') }}" data-busy="Reading the report…">
   <div class="step">

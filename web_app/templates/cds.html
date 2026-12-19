@@ -8,8 +8,9 @@
 
 {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
 {% for message in get_flashed_messages() %}<p class="saved" role="status">{{ message }}</p>{% endfor %}
-{% if is_example %}<p class="error">These are example accounts. To use real ones, copy
-  config/gl_accounts.example.json to config/gl_accounts.json.</p>{% endif %}
+{% if is_example %}<p class="error">These are example accounts. {% if config.IS_DESKTOP %}To use real ones, add the GL account
+  map on the Reconcile page.{% else %}To use real ones, copy config/gl_accounts.example.json to
+  config/gl_accounts.json.{% endif %}</p>{% endif %}
 
 <section aria-labelledby="add">
   <h2 id="add">Add a CD, or change one</h2>
