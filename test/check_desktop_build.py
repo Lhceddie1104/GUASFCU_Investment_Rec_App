@@ -21,7 +21,7 @@ def wait_until_ready():
     """The first start can be slow, because the computer checks the new app."""
     for _ in range(90):
         try:
-            return requests.get(URL, timeout=2)
+            return requests.get(URL, timeout=30)
         except requests.ConnectionError:
             time.sleep(1)
     raise SystemExit("The app did not start.")
@@ -43,6 +43,7 @@ def main(executable):
     try:
         assert "First, add the GL account map" in wait_until_ready().text
         assert "March 2026" in requests.get(URL + "/sample").text
+        print("The home page takes", requests.get(URL).elapsed.total_seconds(), "seconds.")
 
         account_map = json.loads((ROOT / "config" / "gl_accounts.example.json").read_text())
         del account_map["example"]

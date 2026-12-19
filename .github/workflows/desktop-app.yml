@@ -35,8 +35,8 @@ jobs:
           python-version: "3.12"
           cache: pip
       - name: Build the app
-        run: |
-          pip install pyinstaller pillow requests -r requirements.txt
+        run: |  # --only-binary, because packages compiled on the build machine may not work on other computers
+          pip install --only-binary :all: pyinstaller pillow requests -r requirements.txt
           pyinstaller desktop.spec
       - name: Package it for Mac
         if: runner.os == 'macOS'
