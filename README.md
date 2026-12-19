@@ -149,7 +149,7 @@ credit union's approval. Otherwise, run the app on your own computer, where no d
 | `web_app/` | The Flask pages |
 | `sample_data/` | The fictional report and exports, and the script that makes them |
 | `test/` | Automated tests |
-| `docs/` | Requirements document and demo slides |
+| `docs/` | Requirements document (edit the Word file, then save it as the PDF) and demo slides |
 
 ## License
 
