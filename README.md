@@ -24,7 +24,37 @@ system. This app does all of that from the PDF.
 **To see it without any private files, start the app and click "Try it with sample data."** The sample is made up
 and has one posting mistake planted in it for the app to catch.
 
-## Setup
+## Download the app (no Python needed)
+
+For whoever does the rec each month. Download the file for your computer from the
+[latest release](https://github.com/Lhceddie1104/GUASFCU_Investment_Rec_App/releases/latest):
+
+| Computer | File |
+| --- | --- |
+| Mac with an Apple chip (M1 or newer) | `GUASFCU-Investment-Rec-Mac.zip` |
+| Older Mac with an Intel chip | `GUASFCU-Investment-Rec-Mac-Intel.zip` |
+| Windows | `GUASFCU-Investment-Rec-Windows.exe` |
+
+On a Mac, the Apple menu > About This Mac shows which chip you have.
+
+**The first time you open it,** your computer warns you, because the app is not registered with Apple or Microsoft.
+Only continue if you downloaded it from the page above. On a computer the credit union manages, ask IT first.
+
+- **Mac:** double-click the zip, then drag the app into Applications. Double-click the app and close the warning. Then
+  go to System Settings > Privacy & Security, scroll down, and click **Open Anyway**.
+- **Windows:** double-click the file, click **More info**, then **Run anyway**.
+
+After that, double-clicking it opens the app in your browser. A small window stays open while it runs; click **Quit**
+there when you are done.
+
+**Add the GL account map once.** Get `gl_accounts.json` from the last CIO and add it on the first page. The app keeps its
+own copy in a folder named `GUASFCU Investment Rec` in your home folder, so installing a newer version doesn't lose it.
+When you hand the job over, send the next CIO the file from that folder, because it includes the CDs you added. Share
+it privately, never on GitHub.
+
+Reports and exports never leave your computer. Then follow [Each month](#each-month).
+
+## Setup for developers
 
 You need Python 3.10 or newer. These steps use [Anaconda](https://www.anaconda.com/download).
 
@@ -113,6 +143,16 @@ pytest
 The tests use the sample data, so they need no private files and no internet. GitHub Actions runs them, plus the
 flake8 linter, on every push and pull request to `main`.
 
+## Release a new version of the download
+
+`desktop.py` is the double-click version, and `desktop.spec` is how PyInstaller packages it. GitHub Actions builds it for
+Mac and Windows on every pull request and tries each one out. To publish a new version, push a version tag from `main`:
+
+```sh
+git tag v1.0.1
+git push origin v1.0.1
+```
+
 ## Deploy
 
 The app runs on [Render](https://render.com) or any host that runs Python. On Render, create a Web Service from this
@@ -147,6 +187,7 @@ credit union's approval. Otherwise, run the app on your own computer, where no d
 | `app/formula_values.py` | Stores each formula's result in the rec, so previews show numbers |
 | `app/workbook.py` | Writes the detail workbook |
 | `web_app/` | The Flask pages |
+| `desktop.py`, `desktop.spec` | The double-click version, and how it is packaged |
 | `sample_data/` | The fictional report and exports, and the script that makes them |
 | `test/` | Automated tests |
 | `docs/` | Requirements document (edit the Word file, then save it as the PDF) and demo slides |
