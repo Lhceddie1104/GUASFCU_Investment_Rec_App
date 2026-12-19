@@ -12,13 +12,14 @@ system. This app does all of that from the PDF.
 ## What it does
 
 1. **Reads the report.** Finds the five sections it needs using the PDF's bookmarks and pulls out the numbers.
-2. **Checks itself.** Runs 41 checks against the report's own totals, so a misread number can't slip through.
+2. **Checks itself.** Runs 43 checks against the report's own totals, so a misread number can't slip through.
 3. **Writes the journal entries.** Debit, credit, amount, and where each amount is in the report. CDs get one entry
    per CD, because each has its own GL accounts.
 4. **Compares to the GL.** Reads Wisdom's GL exports, compares every balance to the report, confirms each entry was
-   posted, and lists postings that match no entry.
+   posted, and lists postings that match no entry. Each CD's principal and interest accounts are checked too.
 5. **Works out the settlement write-off** from finance's settlement figure.
-6. **Exports to Excel.** Three tabs, with live formulas that trace every amount back to the report.
+6. **Exports to Excel.** The investment rec comes out in the credit union's own format, with the same Cover Page and
+   Entries tabs, cells and formulas. A second workbook shows every check and where each amount came from.
 
 **To see it without any private files, start the app and click "Try it with sample data."** The sample is made up
 and has one posting mistake planted in it for the app to catch.
@@ -66,8 +67,8 @@ so the real one is private and is not in this repo. Without it, the app uses the
 To use real accounts, copy the example to `config/gl_accounts.json` (git ignores it) and edit the numbers:
 
 - `classes`: the accounts for each asset class, and the Reportfolio security groups that belong to it
-- `cds`: one line per CD, by CUSIP, with its principal and interest accounts. Add a line when you buy a CD. The app
-  tells you if one is missing.
+- `cds`: one entry per CD, by CUSIP, with its principal and interest accounts. Use the **CD accounts** page in the app
+  to add, change or remove these.
 
 ## Run the app
 
@@ -79,13 +80,24 @@ On Windows: `set FLASK_APP=web_app` and then `flask run`.
 
 Then open http://127.0.0.1:5000.
 
+On a Mac, AirPlay may already be using port 5000. If so, run `FLASK_APP=web_app flask run -p 5001` and open
+http://127.0.0.1:5001 instead.
+
 ### Each month
 
 1. Upload the Reportfolio PDF and post the journal entries in Wisdom, dated the last day of the month.
-2. In Wisdom, export the Detailed Trial Balance to Excel for each investment GL and the settlement GL, dated from
-   January 1 through at least month-end.
+2. In Wisdom, export the Detailed Trial Balance to Excel for each investment GL, each CD's two GLs, and the settlement
+   GL, dated from January 1 through at least month-end.
 3. Upload the PDF again with the exports, and finance's settlement figure if you have it.
-4. Clear anything under "Needs attention," then download the workbook.
+4. Clear anything under "Needs attention," then download the rec.
+
+### When you buy a CD, or one matures
+
+- **Buying one:** create its principal and interest GLs in Wisdom, then add them on the **CD accounts** page. If you
+  forget, the app finds the new CD in the report and links you to the form. The purchase entry is created for you.
+- **One matures:** the app creates the entries for the principal and the last interest payment. From then on it expects
+  both accounts to be zero, and tells you if either one isn't. Remove the CD from the **CD accounts** page once both are.
+- **Reusing a GL:** remove the matured CD first. The app won't let two CDs share an account.
 
 ## Run the tests
 
@@ -105,7 +117,8 @@ repo with:
 - Start command: `gunicorn "web_app:create_app()"`
 - Environment variables: `APP_PASSWORD`, `SECRET_KEY`, and `PYTHON_VERSION` set to `3.12.8`
 
-A deployed copy without the private map is fine for a demo. Before uploading real reports to any server, get the
+A deployed copy without the private map is fine for a demo. Changes made on the CD accounts page are lost when a
+server like Render restarts, so keep the real map on your own computer. Before uploading real reports to any server, get the
 credit union's approval. Otherwise, run the app on your own computer, where no data leaves it.
 
 ## Security
@@ -125,7 +138,9 @@ credit union's approval. Otherwise, run the app on your own computer, where no d
 | `app/gl_config.py` | Loads the GL account map |
 | `app/journal_entries.py` | The rules that turn report numbers into entries |
 | `app/reconcile.py` | Report checks, GL comparison, and the "Needs attention" list |
-| `app/workbook.py` | Writes the Excel file |
+| `app/old_format.py` | Writes the rec in the credit union's format, using `app/rec_template.xlsx` |
+| `app/formula_values.py` | Stores each formula's result in the rec, so previews show numbers |
+| `app/workbook.py` | Writes the detail workbook |
 | `web_app/` | The Flask pages |
 | `sample_data/` | The fictional report and exports, and the script that makes them |
 | `test/` | Automated tests |
@@ -133,5 +148,5 @@ credit union's approval. Otherwise, run the app on your own computer, where no d
 
 ## License
 
-[MIT](LICENSE). The Public Sans font in `web_app/static` has its own
+[MIT](LICENSE), except the credit union's logo in `web_app/static`, which belongs to GUASFCU. The Public Sans font in `web_app/static` has its own
 [open license](web_app/static/public-sans-LICENSE.txt).
