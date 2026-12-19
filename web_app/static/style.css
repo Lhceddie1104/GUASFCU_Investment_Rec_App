@@ -28,13 +28,20 @@ main { max-width: 1080px; margin: 0 auto; padding: 48px 24px 96px; }
 
 .masthead {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  min-height: 56px;
-  padding: 0 24px;
-  background: var(--navy);
+  gap: 8px 32px;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 16px 24px;
+  border-bottom: 2px solid var(--navy);
 }
-.masthead a { color: #fff; font-weight: 650; text-decoration: none; }
+.masthead .logo { display: flex; align-items: center; gap: 20px; text-decoration: none; }
+.masthead .logo img { display: block; height: 76px; }
+.masthead .logo span { padding-left: 20px; border-left: 1px solid var(--rule); font-size: 20px; font-weight: 650; }
+.masthead nav { display: flex; align-items: center; gap: 24px; }
+.masthead nav a { font-weight: 650; }
 
 h1 { margin: 0 0 8px; color: var(--navy); font-size: 34px; font-weight: 700; line-height: 1.15; letter-spacing: -0.015em; text-wrap: balance; }
 h2 { margin: 0 0 4px; color: var(--navy); font-size: 22px; font-weight: 700; }
@@ -60,7 +67,8 @@ button, .button {
 }
 button:hover, .button:hover { background: #12386e; }
 button:disabled { background: var(--slate); cursor: progress; }
-button.quiet { padding: 6px 0; background: none; font-weight: 400; text-decoration: underline; }
+button.quiet { padding: 6px 0; color: var(--navy); background: none; font-weight: 400; text-decoration: underline; text-underline-offset: 3px; }
+button.quiet:hover { background: none; }
 
 /* Upload form: a ruled worksheet with numbers in the margin */
 .intro p { font-size: 18px; }
@@ -136,6 +144,10 @@ details p { margin-top: 12px; }
 @media (max-width: 640px) {
   main { padding: 32px 16px 64px; }
   h1 { font-size: 28px; }
+  .masthead { padding: 12px 16px; }
+  .masthead .logo { gap: 12px; }
+  .masthead .logo img { height: 44px; }
+  .masthead .logo span { padding-left: 0; border-left: 0; }
   .step { padding-left: 40px; }
   td, th { font-size: 14px; }
 }

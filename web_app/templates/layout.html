@@ -4,12 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Investment rec{% endblock %} | GUASFCU</title>
-  <link rel="icon" href="{{ url_for('static', filename='icon.svg') }}">
+  <link rel="icon" href="{{ url_for('static', filename='icon.png') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
   <header class="masthead">
-    <a href="{{ url_for('home_routes.home') }}">GUASFCU investment rec</a>
+    <a class="logo" href="{{ url_for('home_routes.home') }}">
+      <picture>
+        <source media="(max-width: 640px)" srcset="{{ url_for('static', filename='icon.png') }}">
+        <img src="{{ url_for('static', filename='logo.png') }}" alt="Georgetown University Alumni and Student Federal Credit Union">
+      </picture>
+      <span>Investment rec</span>
+    </a>
     {% if session.logged_in %}
     <form method="post" action="{{ url_for('login_routes.logout') }}"><button class="quiet">Log out</button></form>
     {% endif %}
