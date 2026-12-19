@@ -1,0 +1,49 @@
+{
+  "example": true,
+  "settlement": "100100",
+  "write_off": "900100",
+  "cd_group": "Certificates of Deposit - FR",
+  "classes": {
+    "Pass-Thrus": {
+      "groups": ["MBS - Fixed Rate", "CMOs - Fixed Rate"],
+      "book_value": "200100",
+      "interest_receivable": "200110",
+      "interest_income": "400100",
+      "amortization": "410100",
+      "unrealized_asset": "200120",
+      "unrealized_equity": "300120"
+    },
+    "Munis": {
+      "groups": ["Muni Taxable - Fixed Rate"],
+      "book_value": "200200",
+      "interest_receivable": "200210",
+      "interest_income": "400200",
+      "amortization": "410200",
+      "unrealized_asset": "200220",
+      "unrealized_equity": "300220"
+    },
+    "Agencies": {
+      "groups": ["US Treasury Notes & Bonds", "Agency Notes/Bonds - FR"],
+      "book_value": "200300",
+      "interest_receivable": "200310",
+      "interest_income": "400300",
+      "amortization": "410300",
+      "unrealized_asset": "200320",
+      "unrealized_equity": "300320"
+    },
+    "Corporate Bonds": {
+      "groups": ["Corporate Bonds - Fixed Rate"],
+      "book_value": "200400",
+      "interest_receivable": "200410",
+      "interest_income": "400400",
+      "amortization": "410400",
+      "unrealized_asset": "200420",
+      "unrealized_equity": "300420"
+    }
+  },
+  "cds": {
+    "00000AAA1": {"name": "Maple Street Bank", "principal": "210100", "interest": "220100"},
+    "00000BBB2": {"name": "Harbor Point CU", "principal": "210200", "interest": "220200"},
+    "00000CCC3": {"name": "Cedar Valley Bank", "principal": "210300", "interest": "220300"}
+  }
+}
