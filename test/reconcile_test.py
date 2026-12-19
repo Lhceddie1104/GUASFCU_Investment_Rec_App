@@ -42,6 +42,34 @@ def test_an_entry_posted_twice_is_reported(report, config, gl_accounts):
     assert ("400100", -2219.02) in [(account.number, posting.amount) for account, posting in rec.unexplained]
 
 
+def post_cds_as_a_total(account, kind):
+    """Replace a kind of CD posting with one posting for the total."""
+    separate = [posting for posting in account.postings if posting.description.startswith(kind)]
+    total = round(sum(posting.amount for posting in separate), 2)
+    account.postings = [posting for posting in account.postings if posting not in separate]
+    account.postings.append(Posting(date(2026, 3, 31), "", f"{kind} total", total))
+
+
+def test_cd_interest_posted_as_one_total_is_found(report, config, gl_accounts):
+    [settlement] = [account for account in gl_accounts if account.number == "100100"]
+    post_cds_as_a_total(settlement, "CD Interest")
+    rec = reconcile(report, config, gl_accounts)
+    assert [entry.posted for entry in rec.entries if entry.kind == "CD Interest"] == ["Posted", "Posted"]
+
+
+def test_an_unrelated_amount_does_not_stand_in_for_one_cd(report, config, gl_accounts):
+    """Two CDs of 150,000 posted as 300,000, in a month with an unrelated 150,000 withdrawal."""
+    report.purchases.append({**report.purchases[-1], "cusip": "00000AAA1"})
+    [settlement] = [account for account in gl_accounts if account.number == "100100"]
+    settlement.postings = [Posting(date(2026, 3, 4), "", "Returned deposit", -150000.0),
+                           Posting(date(2026, 3, 23), "", "CD funding", -300000.0)]
+    rec = reconcile(report, config, [settlement])
+    assert [e.posted for e in rec.entries if e.kind == "CD Purchases"] == ["One side found", "One side found"]
+    settlement.postings.pop()
+    rec = reconcile(report, config, [settlement])
+    assert "Not found" in [e.posted for e in rec.entries if e.kind == "CD Purchases"]
+
+
 def test_reversed_postings_are_not_reported():
     day = date(2026, 3, 31)
     entry, reversal, other = [Posting(day, "", "", amount) for amount in (50.0, -50.0, 7.0)]

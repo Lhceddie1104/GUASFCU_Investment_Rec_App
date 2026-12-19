@@ -34,7 +34,7 @@
   <h2 id="entries">Journal entries</h2>
   <p>Date every entry {{ rec.report.date.strftime("%m/%d/%Y") }}.
     {% if rec.report.cd_purchases or rec.report.cd_maturities %}A CD bought or matured this month may already be in
-    Wisdom from the day it settled, so check before you post it.{% endif %}
+    Wisdom from the day it settled, so check before you post it. If it is, run this again with that box ticked.{% endif %}
     {% if rec.has_exports %}“One side found” means the other account’s export was not uploaded.{% endif %}</p>
   {% for batch, entries in rec.entries|groupby("batch")|reverse %}
   <div class="scroll">
@@ -46,7 +46,7 @@
         {% for entry in entries %}
         <tr><td>{{ entry.kind }}</td><td>{{ entry.asset_class }}</td><td>{{ entry.debit }}</td><td>{{ entry.credit }}</td>
           <td class="amount">{{ money(entry.amount) }}</td>
-          <td class="source">{{ entry.source }}{% if entry.in_transit %} (in transit){% endif %}</td>
+          <td class="source">{{ entry.source }}{% if entry.left_out %} ({{ entry.left_out|lower }}){% endif %}</td>
           {% if rec.has_exports %}<td>{{ status(entry.posted or "No export") }}</td>{% endif %}</tr>
         {% endfor %}
       </tbody>

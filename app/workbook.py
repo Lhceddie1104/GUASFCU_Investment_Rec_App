@@ -157,7 +157,7 @@ def write_entries(sheet, styles, rec, rows):
             sheet.write(row, 5, entry.amount, styles["money"])
         sheet.write(row, 6, entry.source, styles["indent"])
         if entry.batch == "Settlement":
-            sheet.write(row, 7, "In transit" if entry.in_transit else "Yes", styles["text"])
+            sheet.write(row, 7, entry.left_out or "Yes", styles["text"])
         sheet.write(row, 8, entry.posted, styles["text"])
         row += 1
     sheet.freeze_panes(4, 0)
