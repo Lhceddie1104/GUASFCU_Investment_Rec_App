@@ -1,0 +1,283 @@
+<!doctype html>
+<!-- Source of docs/Requirements_Document.pdf. To update the PDF, edit this file, open it in Chrome and print to PDF. -->
+<html lang="en"><head><meta charset="utf-8"><title>GUASFCU Investment Rec App: Requirements Document</title>
+<style>
+@font-face { font-family: "Public Sans"; src: url("../../web_app/static/public-sans.woff2"); font-weight: 100 900; }
+@page { size: Letter; margin: 0.8in 0.9in 0.75in; }
+body { font: 11pt/1.4 "Public Sans", Arial, sans-serif; color: #17263a; margin: 0; }
+h1 { font-size: 25pt; line-height: 1.15; color: #041e42; margin: 0 0 6pt; }
+h2 { font-size: 16pt; color: #041e42; margin: 20pt 0 5pt; break-after: avoid; }
+h3 { font-size: 12pt; color: #041e42; margin: 10pt 0 2pt; break-after: avoid; }
+p { margin: 0 0 8pt; } ul, ol { margin: 0 0 8pt; padding-left: 18pt; } li { margin-bottom: 3pt; }
+.meta { color: #54636f; margin-bottom: 14pt; }
+table { width: 100%; border-collapse: collapse; margin: 4pt 0 10pt; font-size: 11pt; }
+th { text-align: left; border-bottom: 1.5pt solid #041e42; padding: 4pt 8pt 4pt 0; vertical-align: bottom; }
+td { border-bottom: 0.5pt solid #b7c6d0; padding: 4.5pt 8pt 4.5pt 0; vertical-align: top; }
+tr, figure { break-inside: avoid; } thead { display: table-header-group; }
+td:first-child { white-space: nowrap; }
+figure { margin: 10pt 0 12pt; } figcaption { color: #54636f; font-size: 10pt; margin-top: 4pt; }
+svg { width: 100%; height: auto; display: block; overflow: visible; } svg text { font-family: "Public Sans", Arial, sans-serif; }
+</style></head><body>
+
+<h1>GUASFCU Investment Rec App</h1>
+<p class="meta">Requirements document. Eddie Li, OPAN 3244, December 2026. Solo project.</p>
+
+<h2 style="margin-top:0">1. Project overview and problem statement</h2>
+<h3>Elevator pitch</h3>
+<p>A web app that turns the credit union's monthly investment report into a finished reconciliation: the journal
+entries to post, a check against the general ledger, and an Excel workbook.</p>
+<h3>The problem</h3>
+<p>The Georgetown University Alumni &amp; Student Federal Credit Union (GUASFCU) holds a portfolio of Treasuries,
+mortgage securities, bonds and CDs. Each month its Chief Investment Officer (CIO) must prove that the general ledger (GL)
+agrees with Reportfolio, the outside system that tracks the portfolio. Today that is done by hand:</p>
+<ul>
+<li>The CIO finds the right pages in a 110 to 125 page PDF and types about 150 numbers into Excel.</li>
+<li>The workbook is hard to follow, and one typing error can flow into the books unnoticed. Checking ten past months
+found three typing errors that nobody had caught.</li>
+<li>Some inputs, such as interest bought with a new bond, are copied from separate trade letters.</li>
+<li>GL balances are looked up one account at a time and typed in again.</li>
+</ul>
+<h3>The solution</h3>
+<p>The CIO uploads the PDF, and the app reads it, proves it read it correctly, and writes the entries. After posting, the
+CIO uploads the GL exports, and the app checks every balance and every entry. A better spreadsheet would still need the
+typing. General reconciliation software would need to be taught this report and these accounts. This app already
+knows both.</p>
+
+<figure>
+<svg viewBox="-1 -1 702 244" role="img" aria-label="Current process of six manual steps compared with the future process of four steps">
+<defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#54636f"/></marker></defs>
+<g font-size="11.5" fill="#17263a">
+<text x="0" y="14" font-weight="700" font-size="13" fill="#041e42">Today: every step is done by hand</text>
+<g stroke="#b0281f" fill="#fbefee">
+<rect x="0" y="26" width="100" height="62"/><rect x="120" y="26" width="100" height="62"/><rect x="240" y="26" width="100" height="62"/><rect x="360" y="26" width="100" height="62"/><rect x="480" y="26" width="100" height="62"/><rect x="600" y="26" width="99" height="62"/></g>
+<g text-anchor="middle">
+<text x="50" y="54">Find the pages</text><text x="50" y="69">in the PDF</text>
+<text x="170" y="54">Type about 150</text><text x="170" y="69">numbers in Excel</text>
+<text x="290" y="46">Look up trade</text><text x="290" y="61">letters and CD</text><text x="290" y="76">payments</text>
+<text x="410" y="54">Post entries</text><text x="410" y="69">in Wisdom</text>
+<text x="530" y="46">Look up and</text><text x="530" y="61">type each GL</text><text x="530" y="76">balance</text>
+<text x="650" y="54">Check it all</text><text x="650" y="69">by eye</text></g>
+<g stroke="#54636f" stroke-width="1.4" marker-end="url(#a)"><path d="M101 57H118"/><path d="M221 57H238"/><path d="M341 57H358"/><path d="M461 57H478"/><path d="M581 57H598"/></g>
+<text x="0" y="132" font-weight="700" font-size="13" fill="#041e42">With the app: people post and decide, the app does the rest</text>
+<g stroke="#1d6b46" fill="#eaf4ee"><rect x="180" y="146" width="160" height="62"/><rect x="540" y="146" width="159" height="62"/></g>
+<g stroke="#b0281f" fill="#fbefee"><rect x="0" y="146" width="160" height="62"/><rect x="360" y="146" width="160" height="62"/></g>
+<g text-anchor="middle">
+<text x="80" y="181">Upload the PDF</text>
+<text x="260" y="166">App reads it, checks</text><text x="260" y="181">it and writes</text><text x="260" y="196">the entries</text>
+<text x="440" y="174">Post in Wisdom and</text><text x="440" y="189">upload the exports</text>
+<text x="620" y="166">App checks the GL</text><text x="620" y="181">and builds the</text><text x="620" y="196">Excel workbook</text></g>
+<g stroke="#54636f" stroke-width="1.4" marker-end="url(#a)"><path d="M161 177H178"/><path d="M341 177H358"/><path d="M521 177H538"/></g>
+<rect x="0" y="228" width="12" height="12" fill="#fbefee" stroke="#b0281f"/><text x="18" y="238">Done by a person</text>
+<rect x="140" y="228" width="12" height="12" fill="#eaf4ee" stroke="#1d6b46"/><text x="158" y="238">Done by the app</text>
+</g></svg>
+<figcaption>Figure 1. The current process and the future process.</figcaption></figure>
+
+<h2>2. Target audience and user personas</h2>
+<h3>Persona A: the CIO (primary user)</h3>
+<p>A busy student who runs the investment reconciliation each month. Comfortable with Excel and web apps, but not a
+programmer. <b>Goal:</b> finish the rec quickly and trust the numbers. <b>Main use:</b> upload the report, post the entries,
+confirm that the GL ties, and send the workbook on.</p>
+<h3>Persona B: the finance reviewer</h3>
+<p>Reconciles the settlement account and reviews the CIO's work. Lives in Excel. <b>Goal:</b> see where any number came from
+without asking. <b>Main use:</b> open the workbook, follow a formula back to the report, and look at the exceptions.</p>
+<h3>Persona C: the next CIO</h3>
+<p>Takes over the job with little training. Average technical skills. <b>Goal:</b> do the first rec correctly without
+learning the old spreadsheet's habits. <b>Main use:</b> practice on the sample month, then follow the steps on screen.</p>
+
+<h2>3. User stories</h2>
+<table><thead><tr><th>No.</th><th>Story</th></tr></thead><tbody>
+<tr><td colspan="2"><b>Must have (the minimum viable product)</b></td></tr>
+<tr><td>1</td><td>As a CIO, I want to upload the Reportfolio PDF so that I never have to type its numbers.</td></tr>
+<tr><td>2</td><td>As a CIO, I want the app to check what it read against the report's own totals so that I can trust it.</td></tr>
+<tr><td>3</td><td>As a CIO, I want the month's journal entries listed with debit, credit and amount so that I can post them.</td></tr>
+<tr><td>4</td><td>As a CIO, I want a separate entry for each CD so that interest and principal go to that CD's own accounts.</td></tr>
+<tr><td>5</td><td>As a finance reviewer, I want to download an Excel workbook so that I can review and file the rec.</td></tr>
+<tr><td>6</td><td>As a finance reviewer, I want each amount to show where it is in the report so that I can verify it.</td></tr>
+<tr><td>7</td><td>As a CIO, I want a clear message when I upload the wrong file so that I know how to fix it.</td></tr>
+<tr><td colspan="2"><b>Should have</b></td></tr>
+<tr><td>8</td><td>As a CIO, I want to upload GL exports so that the app compares every balance for me.</td></tr>
+<tr><td>9</td><td>As a CIO, I want to know which entries are not in the GL so that I can catch missed or mistyped postings.</td></tr>
+<tr><td>10</td><td>As a finance reviewer, I want to see postings that match no entry so that I can catch duplicates and wrong accounts.</td></tr>
+<tr><td>11</td><td>As a CIO, I want the settlement write-off worked out so that I can clear rounding differences.</td></tr>
+<tr><td>12</td><td>As a CIO, I want a password on the app so that only our team can open it.</td></tr>
+<tr><td colspan="2"><b>Could have</b></td></tr>
+<tr><td>13</td><td>As a new CIO, I want to run a sample month so that I can learn the process safely.</td></tr>
+<tr><td>14</td><td>As a CIO, I want to see last month's differences beside this month's so that I can tell old issues from new ones.</td></tr>
+<tr><td>15</td><td>As a CIO, I want to add a new CD's accounts on a page so that I don't have to edit a settings file.</td></tr>
+</tbody></table>
+
+<h2>4. Functional requirements</h2>
+<h3>Information inputs and outputs</h3>
+<figure>
+<svg viewBox="-1 -1 702 332" role="img" aria-label="Data flow diagram showing the app, the CIO, Reportfolio, Wisdom and the finance reviewer">
+<g fill="#fff" stroke="#041e42" stroke-width="1.5">
+<path d="M262 250V118Q262 92 288 92H412Q438 92 438 118V250Z" fill="#edf3f6"/>
+<rect x="0" y="24" width="130" height="56"/><rect x="570" y="24" width="130" height="56"/><rect x="0" y="250" width="130" height="56"/><rect x="570" y="250" width="130" height="56"/></g>
+<g text-anchor="middle" font-size="13" font-weight="700" fill="#041e42">
+<text x="350" y="166">GUASFCU</text><text x="350" y="184">Investment</text><text x="350" y="202">Rec App</text>
+<text x="65" y="57">Reportfolio</text><text x="635" y="57">Wisdom</text><text x="65" y="283">CIO</text><text x="635" y="283">Finance Reviewer</text></g>
+<g stroke="#54636f" stroke-width="1.5" fill="none" marker-end="url(#a)">
+<path d="M131 52H310V90"/><path d="M569 40H390V90"/><path d="M439 150H650V82"/>
+<path d="M50 249V150H260"/><path d="M261 200H95V248"/>
+<path d="M569 290H390V252"/><path d="M439 215H650V248"/></g>
+<g font-size="11.5" fill="#17263a">
+<text x="142" y="44">monthly report (PDF)</text>
+<text x="560" y="32" text-anchor="end">GL exports (Excel)</text>
+<text x="450" y="142">journal entries, posted by the CIO</text>
+<text x="60" y="142">GL account map, uploads</text>
+<text x="105" y="192">entries, exceptions</text>
+<text x="560" y="307" text-anchor="end">settlement figure</text>
+<text x="450" y="207">finished workbook (Excel)</text></g>
+</svg>
+<figcaption>Figure 2. Data flow diagram. The CIO carries each file between systems; the app never connects to Reportfolio or Wisdom.</figcaption></figure>
+
+<h3>Data entities</h3>
+<table><thead><tr><th>Entity</th><th>What it holds</th></tr></thead><tbody>
+<tr><td>Report</td><td>Month-end date; 37 amounts and counts for each security group and for the total portfolio; interest bought by group; CD interest, purchases and maturities</td></tr>
+<tr><td>GL account map</td><td>GL numbers for each asset class; the security groups in each class; principal and interest accounts for each CD</td></tr>
+<tr><td>GL account</td><td>Number, name, date range, starting balance, and postings with date, description and amount</td></tr>
+<tr><td>Journal entry</td><td>Type, class or CD, debit account, credit account, amount, place in the report, posted or not</td></tr>
+<tr><td>Check</td><td>What is compared, expected amount, actual amount, pass or fail</td></tr>
+</tbody></table>
+<p>Nothing is stored between runs except the account map, which is a private settings file.</p>
+
+<h3>System actions</h3>
+<table><thead><tr><th>ID</th><th>The system must</th><th>Stories</th></tr></thead><tbody>
+<tr><td>F1</td><td>Accept a Reportfolio PDF of any page count and find Sections I-E, IV-E, IV-H, <span style="white-space:nowrap">V-O</span> and V-P by bookmark.</td><td>1</td></tr>
+<tr><td>F2</td><td>Read every amount in those sections to the cent, with amounts in parentheses as negative. Stop with a message if a number is not under a known column.</td><td>1, 7</td></tr>
+<tr><td>F3</td><td>Check that security groups add up to the Total Portfolio row, and that CD interest, CD purchases, CD maturities and interest bought agree between sections, within $0.02.</td><td>2</td></tr>
+<tr><td>F4</td><td>Create entries for principal paydowns, purchases, interest bought, maturities, interest payments, interest accrual, amortization, accretion, and market gain or loss, for each asset class.</td><td>3</td></tr>
+<tr><td>F5</td><td>Show every amount as positive, and swap the debit and credit when the report's amount is negative. Leave out entries of zero.</td><td>3</td></tr>
+<tr><td>F6</td><td>Create one entry per CD for interest, purchases and maturities, using that CD's accounts.</td><td>4</td></tr>
+<tr><td>F7</td><td>List anything the rules do not cover, including sales, a new security group, or a CD with no accounts.</td><td>3, 4</td></tr>
+<tr><td>F8</td><td>Read any number of GL exports at once, and compute each account's balance on the report date, ignoring later postings.</td><td>8</td></tr>
+<tr><td>F9</td><td>Compare book value, interest receivable, interest income, amortization, and both market value accounts to the GL. Mark each one as ties (within $0.02), rounding (within $1.00) or review.</td><td>8</td></tr>
+<tr><td>F10</td><td>Mark each entry as posted, one side found, or not found, using each GL posting only once.</td><td>9</td></tr>
+<tr><td>F11</td><td>List postings in the investment accounts that match no entry, leaving out pairs that cancel each other.</td><td>10</td></tr>
+<tr><td>F12</td><td>Subtract the net of the settlement entries from finance's figure and show the write-off entry. Warn if it is over $1.00. Let the user leave out interest that arrives after month-end.</td><td>11</td></tr>
+<tr><td>F13</td><td>Produce an Excel file with the GL comparison, the entries and the report data, where entry amounts are formulas that point to the report data.</td><td>5, 6</td></tr>
+<tr><td>F14</td><td>Require a password on every page when one is set.</td><td>12</td></tr>
+<tr><td>F15</td><td>Run a fictional sample month with one click and no upload.</td><td>13</td></tr>
+</tbody></table>
+
+<h2>5. Non-functional requirements</h2>
+<table><thead><tr><th>Area</th><th>Requirement</th></tr></thead><tbody>
+<tr><td>Performance</td><td>Show results within 10 seconds for a 125-page report with 16 GL exports. Accept uploads of up to 30 MB in total.</td></tr>
+<tr><td>Accuracy</td><td>Match the hand-built recs for all past 2026 months, except where the hand-built rec has a typing error.</td></tr>
+<tr><td>Security</td><td>Keep real reports, GL numbers, CUSIPs and passwords out of the code repository. Keep no uploaded file after the results are shown. Tell browsers not to cache any page.</td></tr>
+<tr><td>Usability</td><td>A first-time user can run the sample month without instructions. Pages work at 390 pixels wide. Every control works by keyboard and has a label. Status is never shown by color alone.</td></tr>
+<tr><td>Reliability</td><td>A wrong or damaged file always gives a message that names the problem, never an error page.</td></tr>
+<tr><td>Maintainability</td><td>Automated tests cover reading, entries, checks, the workbook and the pages. They run on every push and need no private files.</td></tr>
+</tbody></table>
+
+<h2>6. Out of scope</h2>
+<p>These will not be built in this version. The first three are the most likely next steps.</p>
+<ul>
+<li><b>Month-over-month history.</b> It needs a database of real balances, which needs a security review first.</li>
+<li><b>Editing the GL account map in the app.</b> It is a settings file for now.</li>
+<li><b>The separate CD interest accrual and settlement account recs.</b> Finance prepares those in its own workbooks.</li>
+<li><b>Posting entries to Wisdom automatically.</b> A person should approve each posting.</li>
+<li><b>Downloading reports from Reportfolio automatically.</b> The CIO uploads the PDF.</li>
+<li><b>Separate user accounts and roles.</b> One shared password is enough for a small team.</li>
+</ul>
+
+<h2>7. Technical stack and architecture</h2>
+<table><thead><tr><th>Layer</th><th>Choice</th><th>Why</th></tr></thead><tbody>
+<tr><td>Frontend</td><td>HTML, CSS, a few lines of JavaScript</td><td>Two main pages. No framework needed.</td></tr>
+<tr><td>Backend</td><td>Python 3.12 and Flask</td><td>The PDF and Excel tools are in Python.</td></tr>
+<tr><td>Reading files</td><td>pypdf, pdfplumber, openpyxl</td><td>Bookmarks, position of each number on the page, and GL exports.</td></tr>
+<tr><td>Writing Excel</td><td>XlsxWriter</td><td>Saves formulas together with their values.</td></tr>
+<tr><td>Database</td><td>None</td><td>Nothing is kept, so there is nothing to leak.</td></tr>
+<tr><td>External APIs</td><td>None</td><td>The app works from uploaded files, so it needs no outside access.</td></tr>
+<tr><td>Testing</td><td>Pytest, flake8, GitHub Actions</td><td>Run on every push and pull request.</td></tr>
+<tr><td>Hosting</td><td>The CIO's computer; Render for the demo</td><td>Real data stays local unless the credit union approves a server.</td></tr>
+</tbody></table>
+<p>The reconciliation code is separate from the web pages, so each can be tested and changed on its own. The GL account map
+is the only part that is specific to the credit union's books.</p>
+
+<h2>8. Wireframes and user flow</h2>
+<figure>
+<svg viewBox="-1 -1 702 217" role="img" aria-label="User flow from opening the app to downloading the workbook">
+<g font-size="11.5" fill="#17263a" text-anchor="middle">
+<g fill="#fff" stroke="#041e42" stroke-width="1.3">
+<rect x="0" y="20" width="100" height="50"/><rect x="140" y="20" width="110" height="50"/>
+<path d="M345 8L402 45L345 82L288 45Z"/><rect x="440" y="20" width="110" height="50"/><rect x="590" y="20" width="110" height="50"/>
+<rect x="590" y="130" width="110" height="50"/><path d="M495 118L552 155L495 192L438 155Z"/><rect x="288" y="130" width="112" height="50" fill="#edf3f6"/><rect x="140" y="130" width="110" height="50"/></g>
+<text x="50" y="42">Open the app</text><text x="50" y="57">and log in</text>
+<text x="195" y="42">Choose the PDF,</text><text x="195" y="57">click Run</text>
+<text x="345" y="42">File is</text><text x="345" y="57">readable?</text>
+<text x="495" y="42">See checks and</text><text x="495" y="57">journal entries</text>
+<text x="645" y="42">Post entries</text><text x="645" y="57">in Wisdom</text>
+<text x="645" y="152">Run again with</text><text x="645" y="167">GL exports</text>
+<text x="495" y="152">Anything to</text><text x="495" y="167">look at?</text>
+<text x="344" y="152">Download the</text><text x="344" y="167">Excel workbook</text>
+<text x="195" y="152">Message says</text><text x="195" y="167">what to fix</text>
+<text x="420" y="38" font-size="11">Yes</text><text x="357" y="97" font-size="11">No</text><text x="419" y="148" font-size="11">No</text><text x="533" y="110" font-size="11">Yes, fix it</text>
+</g>
+<g stroke="#54636f" stroke-width="1.4" fill="none" marker-end="url(#a)">
+<path d="M101 45H138"/><path d="M251 45H286"/><path d="M403 45H438"/><path d="M551 45H588"/><path d="M645 71V128"/><path d="M589 155H554"/><path d="M437 155H402"/>
+<path d="M345 83V108H195V128"/><path d="M170 129V72"/><path d="M495 117V95H615V72"/></g>
+</svg>
+<figcaption>Figure 3. From opening the app to the finished workbook.</figcaption></figure>
+
+<figure>
+<svg viewBox="-1 -1 702 332" role="img" aria-label="Wireframes of the upload screen and the results screen">
+<g font-size="10.5" fill="#17263a">
+<text x="0" y="12" font-weight="700" font-size="12.5" fill="#041e42">Screen 1: Upload</text><text x="360" y="12" font-weight="700" font-size="12.5" fill="#041e42">Screen 2: Results, top</text>
+<g fill="#fff" stroke="#7b8b97"><rect x="0" y="22" width="340" height="300"/><rect x="360" y="22" width="340" height="300"/></g>
+<rect x="0" y="22" width="340" height="22" fill="#d5dfe5"/><rect x="360" y="22" width="340" height="22" fill="#d5dfe5"/><text x="10" y="37">App name</text><text x="370" y="37">App name</text><text x="330" y="37" text-anchor="end">Log out</text><text x="690" y="37" text-anchor="end">Log out</text>
+<text x="16" y="68" font-size="15" font-weight="700">Reconcile this month</text>
+<path d="M16 82H324M16 144H324M16 206H324M16 282H324" stroke="#b7c6d0"/>
+<g font-size="15"><text x="16" y="104">1</text><text x="16" y="166">2</text><text x="16" y="228">3</text></g>
+<g font-weight="700"><text x="44" y="102">Reportfolio PDF</text><text x="44" y="164">GL exports (optional)</text><text x="44" y="226">Settlement figure (optional)</text></g>
+<g fill="#fff" stroke="#17263a"><rect x="44" y="112" width="86" height="22"/><rect x="44" y="174" width="86" height="22"/><rect x="44" y="234" width="110" height="20"/><rect x="44" y="262" width="10" height="10"/></g>
+<text x="87" y="127" text-anchor="middle">Choose file</text><text x="87" y="189" text-anchor="middle">Choose files</text><text x="60" y="271">Agencies interest arrived after month-end</text>
+<rect x="16" y="290" width="120" height="24" fill="#041e42"/><text x="76" y="306" text-anchor="middle" fill="#fff">Run</text><text x="152" y="306" text-decoration="underline">Try it with sample data</text>
+<text x="376" y="68" font-size="15" font-weight="700">Month has N items</text><text x="376" y="84">Entry count, checks passed</text>
+<rect x="580" y="56" width="104" height="26" fill="#041e42"/><text x="632" y="73" text-anchor="middle" fill="#fff">Download Excel</text>
+<rect x="376" y="98" width="308" height="66" fill="#fbefee" stroke="#b0281f"/><text x="386" y="114" font-weight="700">Needs attention</text><text x="386" y="132">Entry not found in the GL</text><text x="386" y="148">Balance that differs from the report</text>
+<text x="376" y="186" font-weight="700" font-size="12">Journal entries</text>
+<path d="M376 208H684" stroke="#17263a"/><path d="M376 230H684M376 252H684M376 274H684" stroke="#b7c6d0"/>
+<g><text x="376" y="203">Entry</text><text x="448" y="203">Class</text><text x="506" y="203">Debit</text><text x="548" y="203">Credit</text><text x="634" y="203" text-anchor="end">Amount</text><text x="650" y="203">In GL?</text>
+<text x="376" y="224">Paydown</text><text x="448" y="224">Pass-Thru</text><text x="506" y="224">000000</text><text x="548" y="224">000000</text><text x="634" y="224" text-anchor="end">0.00</text><text x="650" y="224">Posted</text>
+<text x="376" y="246">Purchase</text><text x="448" y="246">Agencies</text><text x="506" y="246">000000</text><text x="548" y="246">000000</text><text x="634" y="246" text-anchor="end">0.00</text><text x="650" y="246">Posted</text>
+<text x="376" y="268">CD interest</text><text x="448" y="268">CD name</text><text x="506" y="268">000000</text><text x="548" y="268">000000</text><text x="634" y="268" text-anchor="end">0.00</text><text x="650" y="268">Missing</text>
+<text x="376" y="292" font-weight="700">Net, settlement figure, write-off</text><text x="634" y="292" text-anchor="end" font-weight="700">0.00</text></g>
+</g></svg></figure>
+
+<figure>
+<svg viewBox="-1 -1 702 252" role="img" aria-label="Wireframes of the balance comparison and the Excel workbook">
+<g font-size="10.5" fill="#17263a">
+<text x="0" y="12" font-weight="700" font-size="12.5" fill="#041e42">Screen 2: Results, lower half</text><text x="360" y="12" font-weight="700" font-size="12.5" fill="#041e42">Screen 3: Excel workbook</text>
+<g fill="#fff" stroke="#7b8b97"><rect x="0" y="22" width="340" height="222"/><rect x="360" y="22" width="340" height="222"/></g>
+<text x="16" y="46" font-weight="700" font-size="12">Balances against Wisdom</text>
+<path d="M16 72H324" stroke="#17263a"/><path d="M16 94H324M16 116H324M16 138H324M16 160H324" stroke="#b7c6d0"/>
+<text x="16" y="67">Balance</text><text x="112" y="67">GL</text><text x="196" y="67" text-anchor="end">Report</text><text x="240" y="67" text-anchor="end">GL</text><text x="280" y="67" text-anchor="end">Diff.</text><text x="290" y="67">Result</text>
+<g><text x="16" y="88">Book value</text><text x="16" y="110">Int. receivable</text><text x="16" y="132">Int. income</text><text x="16" y="154">Market value</text></g>
+<g><text x="112" y="88">000000</text><text x="112" y="110">000000</text><text x="112" y="132">000000</text><text x="112" y="154">000000</text></g>
+<g text-anchor="end"><text x="196" y="88">0.00</text><text x="240" y="88">0.00</text><text x="280" y="88">-</text><text x="196" y="110">0.00</text><text x="240" y="110">0.00</text><text x="280" y="110">0.00</text><text x="196" y="132">0.00</text><text x="240" y="132">0.00</text><text x="280" y="132">-</text><text x="196" y="154">0.00</text><text x="240" y="154">0.00</text><text x="280" y="154">-</text></g>
+<text x="290" y="88">Ties</text><text x="290" y="110" font-weight="700">Review</text><text x="290" y="132">Ties</text><text x="290" y="154">Ties</text>
+<text x="16" y="192" font-weight="700">&#9656; All report checks</text><text x="28" y="208">Opens the list of 41 checks</text><text x="16" y="232" text-decoration="underline">Run another month</text>
+<text x="376" y="46" font-weight="700" font-size="12">Investment reconciliation, month</text>
+<path d="M376 58H684M376 80H684M376 102H684M376 124H684M376 146H684M376 168H684M376 58V168M444 58V168M504 58V168M564 58V168M624 58V168M684 58V168" stroke="#b7c6d0"/>
+<rect x="564" y="80" width="60" height="88" fill="#fff8dc" stroke="#b7c6d0"/>
+<g font-weight="700"><text x="380" y="73">Balance</text><text x="448" y="73">GL</text><text x="508" y="73">Report</text><text x="568" y="73">Wisdom</text><text x="628" y="73">Diff.</text></g>
+<text x="380" y="95">Book value</text><text x="448" y="95">000000</text><text x="508" y="95">=formula</text><text x="568" y="95">0.00</text><text x="628" y="95">=formula</text>
+<text x="380" y="117">Income</text><text x="448" y="117">000000</text><text x="508" y="117">=formula</text><text x="568" y="117">type here</text><text x="628" y="117">=formula</text>
+<text x="376" y="194">Needs attention: the same list as on screen</text>
+<path d="M360 220H700" stroke="#7b8b97"/><g text-anchor="middle"><rect x="366" y="220" width="76" height="18" fill="#d5dfe5"/><text x="404" y="233" font-weight="700">Cover Page</text><text x="492" y="233">Journal Entries</text><text x="594" y="233">Reportfolio Report</text></g>
+</g></svg>
+<figcaption>Figure 4. Wireframes of the three primary screens. The login screen is one password box and a button.</figcaption></figure>
+
+<h2>9. Development plan</h2>
+<p>One person is building this, so the features are built in order of risk. Everything depends on reading the PDF correctly,
+so that came first, as a prototype notebook.</p>
+<ol>
+<li><b>Read the PDF and check it</b> (F1 to F3). Test it against past months.</li>
+<li><b>Write the journal entries</b> (F4 to F7). Compare them to the hand-built recs.</li>
+<li><b>Export to Excel</b> (F13).</li>
+<li><b>Build the web pages</b> with clear error messages and the sample month (F15).</li>
+<li><b>Compare to the GL and find posting mistakes</b> (F8 to F12).</li>
+<li><b>Add the password, then deploy the demo</b> (F14).</li>
+</ol>
+</body></html>
