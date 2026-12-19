@@ -25,7 +25,7 @@ svg { width: 100%; height: auto; display: block; overflow: visible; } svg text {
 <h2 style="margin-top:0">1. Project overview and problem statement</h2>
 <h3>Elevator pitch</h3>
 <p>A web app that turns the credit union's monthly investment report into a finished reconciliation: the journal
-entries to post, a check against the general ledger, and an Excel workbook.</p>
+entries to post, a check against the general ledger, and the rec in the credit union's own Excel format.</p>
 <h3>The problem</h3>
 <p>The Georgetown University Alumni &amp; Student Federal Credit Union (GUASFCU) holds a portfolio of Treasuries,
 mortgage securities, bonds and CDs. Each month its Chief Investment Officer (CIO) must prove that the general ledger (GL)
@@ -91,7 +91,7 @@ learning the old spreadsheet's habits. <b>Main use:</b> practice on the sample m
 <tr><td>2</td><td>As a CIO, I want the app to check what it read against the report's own totals so that I can trust it.</td></tr>
 <tr><td>3</td><td>As a CIO, I want the month's journal entries listed with debit, credit and amount so that I can post them.</td></tr>
 <tr><td>4</td><td>As a CIO, I want a separate entry for each CD so that interest and principal go to that CD's own accounts.</td></tr>
-<tr><td>5</td><td>As a finance reviewer, I want to download an Excel workbook so that I can review and file the rec.</td></tr>
+<tr><td>5</td><td>As a finance reviewer, I want the rec in our existing Excel format so that nothing changes in how I review and file it.</td></tr>
 <tr><td>6</td><td>As a finance reviewer, I want each amount to show where it is in the report so that I can verify it.</td></tr>
 <tr><td>7</td><td>As a CIO, I want a clear message when I upload the wrong file so that I know how to fix it.</td></tr>
 <tr><td colspan="2"><b>Should have</b></td></tr>
@@ -100,10 +100,10 @@ learning the old spreadsheet's habits. <b>Main use:</b> practice on the sample m
 <tr><td>10</td><td>As a finance reviewer, I want to see postings that match no entry so that I can catch duplicates and wrong accounts.</td></tr>
 <tr><td>11</td><td>As a CIO, I want the settlement write-off worked out so that I can clear rounding differences.</td></tr>
 <tr><td>12</td><td>As a CIO, I want a password on the app so that only our team can open it.</td></tr>
+<tr><td>13</td><td>As a CIO, I want to add a new CD's accounts, and know when a matured CD's accounts are cleared, so that each CD stays correct from purchase to maturity.</td></tr>
 <tr><td colspan="2"><b>Could have</b></td></tr>
-<tr><td>13</td><td>As a new CIO, I want to run a sample month so that I can learn the process safely.</td></tr>
-<tr><td>14</td><td>As a CIO, I want to see last month's differences beside this month's so that I can tell old issues from new ones.</td></tr>
-<tr><td>15</td><td>As a CIO, I want to add a new CD's accounts on a page so that I don't have to edit a settings file.</td></tr>
+<tr><td>14</td><td>As a new CIO, I want to run a sample month so that I can learn the process safely.</td></tr>
+<tr><td>15</td><td>As a CIO, I want to see last month's differences beside this month's so that I can tell old issues from new ones.</td></tr>
 </tbody></table>
 
 <h2>4. Functional requirements</h2>
@@ -145,7 +145,7 @@ learning the old spreadsheet's habits. <b>Main use:</b> practice on the sample m
 <table><thead><tr><th>ID</th><th>The system must</th><th>Stories</th></tr></thead><tbody>
 <tr><td>F1</td><td>Accept a Reportfolio PDF of any page count and find Sections I-E, IV-E, IV-H, <span style="white-space:nowrap">V-O</span> and V-P by bookmark.</td><td>1</td></tr>
 <tr><td>F2</td><td>Read every amount in those sections to the cent, with amounts in parentheses as negative. Stop with a message if a number is not under a known column.</td><td>1, 7</td></tr>
-<tr><td>F3</td><td>Check that security groups add up to the Total Portfolio row, and that CD interest, CD purchases, CD maturities and interest bought agree between sections, within $0.02.</td><td>2</td></tr>
+<tr><td>F3</td><td>Check that security groups add up to the Total Portfolio row, and that CD par values, interest, purchases and maturities, and interest bought agree between sections, within $0.02.</td><td>2</td></tr>
 <tr><td>F4</td><td>Create entries for principal paydowns, purchases, interest bought, maturities, interest payments, interest accrual, amortization, accretion, and market gain or loss, for each asset class.</td><td>3</td></tr>
 <tr><td>F5</td><td>Show every amount as positive, and swap the debit and credit when the report's amount is negative. Leave out entries of zero.</td><td>3</td></tr>
 <tr><td>F6</td><td>Create one entry per CD for interest, purchases and maturities, using that CD's accounts.</td><td>4</td></tr>
@@ -155,9 +155,11 @@ learning the old spreadsheet's habits. <b>Main use:</b> practice on the sample m
 <tr><td>F10</td><td>Mark each entry as posted, one side found, or not found, using each GL posting only once.</td><td>9</td></tr>
 <tr><td>F11</td><td>List postings in the investment accounts that match no entry, leaving out pairs that cancel each other.</td><td>10</td></tr>
 <tr><td>F12</td><td>Subtract the net of the settlement entries from finance's figure and show the write-off entry. Warn if it is over $1.00. Let the user leave out interest that arrives after month-end.</td><td>11</td></tr>
-<tr><td>F13</td><td>Produce an Excel file with the GL comparison, the entries and the report data, where entry amounts are formulas that point to the report data.</td><td>5, 6</td></tr>
+<tr><td>F13</td><td>Produce the rec in the existing Excel format: the same tabs, cells, formatting and formulas. Produce a second workbook with every check and the place of each amount in the report.</td><td>5, 6</td></tr>
 <tr><td>F14</td><td>Require a password on every page when one is set.</td><td>12</td></tr>
-<tr><td>F15</td><td>Run a fictional sample month with one click and no upload.</td><td>13</td></tr>
+<tr><td>F15</td><td>Run a fictional sample month with one click and no upload.</td><td>14</td></tr>
+<tr><td>F16</td><td>Let the user add, change and remove each CD's accounts. Refuse an account that is already in use. Link to the form when the report has a CD with no accounts.</td><td>13</td></tr>
+<tr><td>F17</td><td>Compare each CD's principal account to its par value and its interest account to its accrued interest. Expect zero in both after the CD matures.</td><td>8, 13</td></tr>
 </tbody></table>
 
 <h2>5. Non-functional requirements</h2>
@@ -171,10 +173,10 @@ learning the old spreadsheet's habits. <b>Main use:</b> practice on the sample m
 </tbody></table>
 
 <h2>6. Out of scope</h2>
-<p>These will not be built in this version. The first three are the most likely next steps.</p>
+<p>These will not be built in this version. The first is the most likely next step.</p>
 <ul>
 <li><b>Month-over-month history.</b> It needs a database of real balances, which needs a security review first.</li>
-<li><b>Editing the GL account map in the app.</b> It is a settings file for now.</li>
+<li><b>Editing the asset class accounts in the app.</b> These rarely change, so they stay in the settings file.</li>
 <li><b>The separate CD interest accrual and settlement account recs.</b> Finance prepares those in its own workbooks.</li>
 <li><b>Posting entries to Wisdom automatically.</b> A person should approve each posting.</li>
 <li><b>Downloading reports from Reportfolio automatically.</b> The CIO uploads the PDF.</li>
@@ -183,10 +185,10 @@ learning the old spreadsheet's habits. <b>Main use:</b> practice on the sample m
 
 <h2>7. Technical stack and architecture</h2>
 <table><thead><tr><th>Layer</th><th>Choice</th><th>Why</th></tr></thead><tbody>
-<tr><td>Frontend</td><td>HTML, CSS, a few lines of JavaScript</td><td>Two main pages. No framework needed.</td></tr>
+<tr><td>Frontend</td><td>HTML, CSS, a few lines of JavaScript</td><td>Three main pages. No framework needed.</td></tr>
 <tr><td>Backend</td><td>Python 3.12 and Flask</td><td>The PDF and Excel tools are in Python.</td></tr>
 <tr><td>Reading files</td><td>pypdf, pdfplumber, openpyxl</td><td>Bookmarks, position of each number on the page, and GL exports.</td></tr>
-<tr><td>Writing Excel</td><td>XlsxWriter</td><td>Saves formulas together with their values.</td></tr>
+<tr><td>Writing Excel</td><td>openpyxl, XlsxWriter</td><td>Fills in a template of the existing rec, and builds the detail workbook.</td></tr>
 <tr><td>Database</td><td>None</td><td>Nothing is kept, so there is nothing to leak.</td></tr>
 <tr><td>External APIs</td><td>None</td><td>The app works from uploaded files, so it needs no outside access.</td></tr>
 <tr><td>Testing</td><td>Pytest, flake8, GitHub Actions</td><td>Run on every push and pull request.</td></tr>
@@ -234,7 +236,7 @@ is the only part that is specific to the credit union's books.</p>
 <text x="87" y="127" text-anchor="middle">Choose file</text><text x="87" y="189" text-anchor="middle">Choose files</text><text x="60" y="271">Agencies interest arrived after month-end</text>
 <rect x="16" y="290" width="120" height="24" fill="#041e42"/><text x="76" y="306" text-anchor="middle" fill="#fff">Run</text><text x="152" y="306" text-decoration="underline">Try it with sample data</text>
 <text x="376" y="68" font-size="15" font-weight="700">Month has N items</text><text x="376" y="84">Entry count, checks passed</text>
-<rect x="580" y="56" width="104" height="26" fill="#041e42"/><text x="632" y="73" text-anchor="middle" fill="#fff">Download Excel</text>
+<rect x="580" y="56" width="104" height="26" fill="#041e42"/><text x="632" y="73" text-anchor="middle" fill="#fff">Download rec</text>
 <rect x="376" y="98" width="308" height="66" fill="#fbefee" stroke="#b0281f"/><text x="386" y="114" font-weight="700">Needs attention</text><text x="386" y="132">Entry not found in the GL</text><text x="386" y="148">Balance that differs from the report</text>
 <text x="376" y="186" font-weight="700" font-size="12">Journal entries</text>
 <path d="M376 208H684" stroke="#17263a"/><path d="M376 230H684M376 252H684M376 274H684" stroke="#b7c6d0"/>
@@ -257,17 +259,17 @@ is the only part that is specific to the credit union's books.</p>
 <g><text x="112" y="88">000000</text><text x="112" y="110">000000</text><text x="112" y="132">000000</text><text x="112" y="154">000000</text></g>
 <g text-anchor="end"><text x="196" y="88">0.00</text><text x="240" y="88">0.00</text><text x="280" y="88">-</text><text x="196" y="110">0.00</text><text x="240" y="110">0.00</text><text x="280" y="110">0.00</text><text x="196" y="132">0.00</text><text x="240" y="132">0.00</text><text x="280" y="132">-</text><text x="196" y="154">0.00</text><text x="240" y="154">0.00</text><text x="280" y="154">-</text></g>
 <text x="290" y="88">Ties</text><text x="290" y="110" font-weight="700">Review</text><text x="290" y="132">Ties</text><text x="290" y="154">Ties</text>
-<text x="16" y="192" font-weight="700">&#9656; All report checks</text><text x="28" y="208">Opens the list of 41 checks</text><text x="16" y="232" text-decoration="underline">Run another month</text>
+<text x="16" y="192" font-weight="700">&#9656; All report checks</text><text x="28" y="208">Opens the list of 43 checks</text><text x="16" y="232" text-decoration="underline">Run another month</text>
 <text x="376" y="46" font-weight="700" font-size="12">Investment reconciliation, month</text>
 <path d="M376 58H684M376 80H684M376 102H684M376 124H684M376 146H684M376 168H684M376 58V168M444 58V168M504 58V168M564 58V168M624 58V168M684 58V168" stroke="#b7c6d0"/>
 <rect x="564" y="80" width="60" height="88" fill="#fff8dc" stroke="#b7c6d0"/>
 <g font-weight="700"><text x="380" y="73">Balance</text><text x="448" y="73">GL</text><text x="508" y="73">Report</text><text x="568" y="73">Wisdom</text><text x="628" y="73">Diff.</text></g>
 <text x="380" y="95">Book value</text><text x="448" y="95">000000</text><text x="508" y="95">=formula</text><text x="568" y="95">0.00</text><text x="628" y="95">=formula</text>
 <text x="380" y="117">Income</text><text x="448" y="117">000000</text><text x="508" y="117">=formula</text><text x="568" y="117">type here</text><text x="628" y="117">=formula</text>
-<text x="376" y="194">Needs attention: the same list as on screen</text>
-<path d="M360 220H700" stroke="#7b8b97"/><g text-anchor="middle"><rect x="366" y="220" width="76" height="18" fill="#d5dfe5"/><text x="404" y="233" font-weight="700">Cover Page</text><text x="492" y="233">Journal Entries</text><text x="594" y="233">Reportfolio Report</text></g>
+<text x="376" y="194">Same cells, colors and formulas as the old rec</text>
+<path d="M360 220H700" stroke="#7b8b97"/><g text-anchor="middle"><rect x="366" y="220" width="76" height="18" fill="#d5dfe5"/><text x="404" y="233" font-weight="700">Cover Page</text><text x="474" y="233">Entries</text></g>
 </g></svg>
-<figcaption>Figure 4. Wireframes of the three primary screens. The login screen is one password box and a button.</figcaption></figure>
+<figcaption>Figure 4. Wireframes of the three primary screens. The CD accounts page is a four-box form above a list of CDs. The login screen is one password box and a button.</figcaption></figure>
 
 <h2>9. Development plan</h2>
 <p>One person is building this, so the features are built in order of risk. Everything depends on reading the PDF correctly,
@@ -275,9 +277,10 @@ so that came first, as a prototype notebook.</p>
 <ol>
 <li><b>Read the PDF and check it</b> (F1 to F3). Test it against past months.</li>
 <li><b>Write the journal entries</b> (F4 to F7). Compare them to the hand-built recs.</li>
-<li><b>Export to Excel</b> (F13).</li>
+<li><b>Export to the existing Excel format</b> (F13).</li>
 <li><b>Build the web pages</b> with clear error messages and the sample month (F15).</li>
 <li><b>Compare to the GL and find posting mistakes</b> (F8 to F12).</li>
+<li><b>Manage CD accounts</b> from purchase to maturity (F16, F17).</li>
 <li><b>Add the password, then deploy the demo</b> (F14).</li>
 </ol>
 </body></html>
