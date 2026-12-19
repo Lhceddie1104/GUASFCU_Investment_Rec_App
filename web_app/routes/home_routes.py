@@ -7,6 +7,7 @@ from pathlib import Path
 from flask import Blueprint, render_template, request
 
 from app.gl_config import EXAMPLE_CONFIG, load_gl_config
+from app.old_format import build_old_format
 from app.reconcile import reconcile
 from app.reportfolio import ReportError, read_report
 from app.wisdom import ExportError, read_gl_export
@@ -16,6 +17,7 @@ home_routes = Blueprint("home_routes", __name__)
 
 SAMPLE_FOLDER = Path(__file__).parent.parent.parent / "sample_data"
 SAMPLE_SETTLEMENT_FIGURE = -126051.09
+EXCEL_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 
 @home_routes.route("/")
@@ -60,14 +62,20 @@ def file_too_large(_error):
 
 
 def show_results(rec, is_sample=False):
-    """The results page. The Excel file travels inside the page, so the server never stores it."""
+    """The results page. The Excel files travel inside the page, so the server never stores them."""
     return render_template(
         "results.html",
         rec=rec,
         is_sample=is_sample,
-        workbook=b64encode(build_workbook(rec)).decode(),
-        filename=f"{'Sample' if is_sample else 'Investment'} Rec {rec.report.date:%Y-%m}.xlsx",
+        rec_file=as_link(build_old_format(rec)),
+        detail_file=as_link(build_workbook(rec)),
+        month=f"{'Sample ' if is_sample else ''}{rec.report.date:%b %Y}",
     )
+
+
+def as_link(excel_file):
+    """A link that holds the whole Excel file."""
+    return f"data:{EXCEL_TYPE};base64,{b64encode(excel_file).decode()}"
 
 
 def uploaded_report():

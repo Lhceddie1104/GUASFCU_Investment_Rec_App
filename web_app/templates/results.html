@@ -13,9 +13,10 @@
       {% if rec.config.example and not is_sample %}These are example GL numbers. Add your own GL account map
       to see the real ones.{% endif %}</p>
   </div>
-  <a class="button" download="{{ filename }}"
-     href="data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,{{ workbook }}">
-    Download the Excel workbook</a>
+  <div class="downloads">
+    <a class="button" download="{{ month }}.xlsx" href="{{ rec_file }}">Download the investment rec</a>
+    <a download="{{ month }} detail.xlsx" href="{{ detail_file }}">Download the detail workbook</a>
+  </div>
 </div>
 
 {% if rec.attention %}
